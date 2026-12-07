@@ -1,0 +1,119 @@
+{
+  "name": "chuya-launcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "初芽服务器专用 Minecraft 启动器",
+  "main": "./out/main/index.js",
+  "author": "Chuya Server",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "start": "electron-vite preview",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "build": "npm run typecheck && electron-vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "npm run build && electron-builder --win nsis --x64",
+    "package:dir": "npm run build && electron-builder --dir --win --x64",
+    "copy-game": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/copy-game.ps1",
+    "generate-build-freeze": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-build-freeze.ps1",
+    "verify-payload": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-payload.ps1",
+    "build-release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1",
+    "verify-install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-install.ps1",
+    "icons": "node scripts/make-icons.mjs",
+    "screenshots": "node scripts/capture-ui.mjs"
+  },
+  "dependencies": {
+    "framer-motion": "14.14.0",
+    "lucide-react": "0.548.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "playwright": "1.65.2",
+    "png-to-ico": "3.0.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  },
+  "build": {
+    "appId": "com.chuya.launcher",
+    "productName": "初芽启动器",
+    "executableName": "ChuyaLauncher",
+    "copyright": "Copyright © 2026 Chuya Server",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/config/launcher.json",
+        "to": "config/launcher.json"
+      },
+      {
+        "from": "resources/authlib-injector.jar",
+        "to": "authlib-injector.jar"
+      },
+      {
+        "from": "resources/game",
+        "to": "game",
+        "filter": [
+          "**/*",
+          "!.gitkeep"
+        ]
+      },
+      {
+        "from": "resources/brand",
+        "to": "brand"
+      },
+      {
+        "from": "resources/runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "ChuyaLauncher-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "初芽启动器",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    }
+  }
+}

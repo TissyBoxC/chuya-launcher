@@ -1,0 +1,19 @@
+[Unit]
+Description=Chuya Launcher Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chuya
+Group=chuya
+WorkingDirectory=/opt/chuya-launcher/server
+EnvironmentFile=/opt/chuya-launcher/server/.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

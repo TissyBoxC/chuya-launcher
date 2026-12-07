@@ -1,0 +1,14 @@
+node_modules/
+dist/
+public/admin/
+prisma/dev.db
+prisma/dev.db-journal
+prisma/test.db
+prisma/test.db-journal
+prisma/demo.db
+prisma/demo.db-journal
+.env
+*.log
+coverage/
+backups/
+.DS_Store

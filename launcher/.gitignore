@@ -1,0 +1,11 @@
+node_modules/
+out/
+release/
+dist/
+test-results/*.png
+test-results/*.log
+*.local.json
+resources/game/.minecraft/
+resources/game/*.7z
+*.tsbuildinfo
+.DS_Store

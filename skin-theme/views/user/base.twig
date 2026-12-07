@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+  <head>
+    {{ include('shared.head') }}
+    <title>{% block title %}{% endblock %} - {{ site_name }}</title>
+  </head>
+
+  <body class="ch-app{{ dark_mode ? ' dark-mode' : '' }}">
+    <a class="ch-skip" href="#ch-main">跳到主要内容</a>
+    <div class="ch-app__bg" aria-hidden="true"></div>
+
+    <div class="ch-shell">
+      {{ include('shared.sidebar', {scope: 'user'}) }}
+
+      <div class="ch-main">
+        {{ include('shared.header', {section: '通行证中心'}) }}
+
+        <main class="ch-content" id="ch-main">
+          <header class="ch-pagehead">
+            <div>
+              <span class="ch-eyebrow">SPROUT NETWORK · {% block eyebrow %}USER CENTER{% endblock %}</span>
+              <h1>{{ block('title') }}</h1>
+            </div>
+            <div class="ch-pagehead__actions">
+              <span class="ch-statuspill"><i></i> YGGDRASIL ONLINE</span>
+              <a class="ch-btn ch-btn--ghost ch-btn--sm" href="{{ url('skinlib') }}">
+                <i class="fas fa-tshirt" aria-hidden="true"></i> 皮肤库
+              </a>
+            </div>
+          </header>
+
+          <div class="content">
+            <div class="container-fluid">
+              {% block content %}{% endblock %}
+            </div>
+          </div>
+        </main>
+
+        <footer class="ch-footer">
+          {{ include('shared.copyright') }}
+        </footer>
+      </div>
+    </div>
+
+    {% block before_foot %}{% endblock %}
+    {{ include('shared.foot') }}
+  </body>
+</html>

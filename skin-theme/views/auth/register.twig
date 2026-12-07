@@ -1,0 +1,17 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.register.title') }}{% endblock %}
+{% block eyebrow %}CREATE PASSPORT{% endblock %}
+{% block subtitle %}创建初芽通行证。完成邮箱验证后即可登录启动器并创建游戏角色。{% endblock %}
+
+{% block content %}
+  {% for row in rows %}
+    {{ include(row) }}
+  {% endfor %}
+{% endblock %}
+
+{% block before_foot %}
+  <script id="blessing-extra" type="application/json">
+    {{ extra|json_encode|raw }}
+  </script>
+{% endblock %}

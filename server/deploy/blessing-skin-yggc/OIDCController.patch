@@ -1,0 +1,43 @@
+diff --git a/audit/skin-oauth/OIDCController.orig.php b/server/deploy/blessing-skin-yggc/OIDCController.php
+index daa05fa..dc97319 100644
+--- a/audit/skin-oauth/OIDCController.orig.php
++++ b/server/deploy/blessing-skin-yggc/OIDCController.php
+@@ -61,11 +61,37 @@ class OIDCController extends Controller
+             $codeId = $authCode->id;
+             $scopes = json_decode($authCode->scopes);
+             if (in_array(Scope::PROFILE_SELECT, $scopes)) {
++                $availableProfiles = Profile::getAvailableProfiles($user);
++
++                // 初芽启动器：没有角色时不要停在“无法授权”页面，而是带着
++                // 明确错误回到启动器，让启动器展示“创建角色”引导。
++                if (empty($availableProfiles)) {
++                    $exception = new AccessDeniedException('no_available_profiles');
++
++                    return static::handleRedirect(
++                        $state,
++                        null,
++                        http_build_query($exception->toArray())
++                    );
++                }
++
++                // 只有一个角色时直接自动选中，拖拽登录无需再点一次“授权”。
++                if (count($availableProfiles) === 1) {
++                    if (!DB::table('code_id_to_uuid')->where('code_id', $codeId)->exists()) {
++                        DB::table('code_id_to_uuid')->insert([
++                            'code_id' => $codeId,
++                            'uuid' => $availableProfiles[0]['id'],
++                        ]);
++                    }
++
++                    return static::handleRedirect($state, $codeId, null);
++                }
++
+                 return view('LittleSkin\YggdrasilConnect::select-profile', [
+                     'name' => $client->name,
+                     'code_id' => $codeId,
+                     'state' => $state,
+-                    'availableProfiles' => Profile::getAvailableProfiles($user),
++                    'availableProfiles' => $availableProfiles,
+                 ]);
+             }
+ 

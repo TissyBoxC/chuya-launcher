@@ -1,0 +1,14 @@
+{% extends 'skinlib.base' %}
+
+{% block title %}{{ trans('general.skinlib') }}{% endblock %}
+{% block eyebrow %}SKIN ARCHIVE{% endblock %}
+
+{% block content %}
+  <div class="content-wrapper ch-skinbody"></div>
+{% endblock %}
+
+{% block before_foot %}
+  <script id="blessing-extra" type="application/json">
+    {{ {currentUid: auth_user().uid}|json_encode|raw }}
+  </script>
+{% endblock %}

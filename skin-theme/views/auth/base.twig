@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+  <head>
+    {{ include('shared.head') }}
+    <title>{% block title %}{% endblock %} - {{ site_name }}</title>
+  </head>
+
+  <body class="login-page ch-auth{{ dark_mode ? ' dark-mode' : '' }}">
+    <a class="ch-skip" href="#ch-auth-card">跳到表单</a>
+    <div class="ch-auth__scene">
+      <section class="ch-auth__visual" aria-label="{{ site_name }} 品牌介绍">
+        <div class="ch-auth__visual-inner">
+          <a class="ch-brand ch-brand--auth" href="{{ url('/') }}">
+            <span class="ch-brand__mark">
+              <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="{{ site_name }}">
+            </span>
+            <span class="ch-brand__text">
+              <strong>{{ site_name }}</strong>
+              <em>SPROUT NETWORK</em>
+            </span>
+          </a>
+
+          <div class="ch-auth__statement ch-reveal">
+            <span class="ch-eyebrow">YGGDRASIL IDENTITY · SEASON 01</span>
+            <h1>在机械与藤蔓之间<br>重写世界的生长法则</h1>
+            <p>一个通行证，连接初芽皮肤站、游戏角色与启动器。创建角色，拖入按钮，直接启程。</p>
+          </div>
+
+          <div class="ch-auth__chips ch-reveal" style="--ch-delay: 120ms">
+            <span><i class="fas fa-leaf" aria-hidden="true"></i> 外置登录</span>
+            <span><i class="fas fa-shield-alt" aria-hidden="true"></i> 邮箱通行证</span>
+            <span><i class="fas fa-cube" aria-hidden="true"></i> 多角色档案</span>
+          </div>
+
+          <div class="ch-auth__coords">
+            <span>PRIME NODE · 初芽</span>
+            <span>1.21.1 / NEOFORGE 21.1.268 / 242 MODS</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="ch-auth__panel">
+        <div class="ch-auth__panel-inner">
+          <div class="ch-card ch-auth__card" id="ch-auth-card">
+            <header class="ch-auth__cardhead">
+              <span class="ch-eyebrow">{% block eyebrow %}ACCOUNT ACCESS{% endblock %}</span>
+              <h2>{{ block('title') }}</h2>
+              <p>{% block subtitle %}使用初芽皮肤站通行证继续。{% endblock %}</p>
+            </header>
+
+            <div class="ch-auth__body login-card-body">
+              {% block content %}{% endblock %}
+            </div>
+
+            <footer class="ch-auth__cardfoot">
+              <span><i class="fas fa-lock" aria-hidden="true"></i> 加密会话 · 不支持离线登录</span>
+              <a href="{{ url('/') }}">返回首页</a>
+            </footer>
+          </div>
+
+          <p class="ch-auth__legal">
+            登录即表示你同意遵守初芽服务器规则。遇到问题请联系管理员。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    {% block before_foot %}{% endblock %}
+    {{ include('shared.foot') }}
+  </body>
+</html>

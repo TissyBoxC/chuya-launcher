@@ -1,0 +1,55 @@
+pluginManagement {
+    repositories {
+        maven { url = uri('D:/service/temp/adtmanagement-local-maven') }
+        maven { url = uri('D:/service/服务器mods/adtmanagement-template-1.21.1/local-maven') }
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.neoforged.net/snapshots' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+def localMavenRepository() {
+    def asciiMirror = new File('D:/service/temp/adtmanagement-local-maven')
+    if (asciiMirror.isDirectory()) {
+        return asciiMirror
+    }
+    return new File('D:/service/服务器mods/adtmanagement-template-1.21.1/local-maven')
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        maven {
+            name = 'ProjectLocal'
+            url = localMavenRepository().toURI()
+        }
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.neoforged.net/snapshots' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        maven { url = 'https://maven.aliyun.com/repository/central' }
+        mavenCentral()
+    }
+}
+
+// The workstation's global Gradle init script clears repositories after
+// settings evaluation. Register this hook afterwards so NeoForge artifacts are
+// resolved from the verified local cache instead of dl.google.com.
+gradle.settingsEvaluated { evaluatedSettings ->
+    def localMaven = localMavenRepository()
+    def repositories = evaluatedSettings.dependencyResolutionManagement.repositories
+    repositories.clear()
+    repositories.maven {
+        name = 'ProjectLocal'
+        url = localMaven.toURI()
+    }
+    repositories.maven { url = evaluatedSettings.uri('https://maven.neoforged.net/releases') }
+    repositories.maven { url = evaluatedSettings.uri('https://maven.neoforged.net/snapshots') }
+    repositories.maven { url = evaluatedSettings.uri('https://maven.aliyun.com/repository/public') }
+    repositories.maven { url = evaluatedSettings.uri('https://maven.aliyun.com/repository/central') }
+    repositories.mavenCentral()
+}
+
+rootProject.name = 'chuyaguard'

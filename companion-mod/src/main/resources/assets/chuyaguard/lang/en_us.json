@@ -1,0 +1,12 @@
+{
+  "chuyaguard.reconnect.title": "Chuya · Reconnecting",
+  "chuyaguard.reconnect.title_disabled": "Chuya · Return to launcher",
+  "chuyaguard.reconnect.initial": "Joining the Chuya server…",
+  "chuyaguard.reconnect.countdown": "Reconnecting in %s seconds",
+  "chuyaguard.reconnect.connecting": "Connecting…",
+  "chuyaguard.reconnect.multiplayer_blocked": "This launcher only permits connecting to the Chuya server.",
+  "chuyaguard.reconnect.retry_disabled": "Automatic reconnect is off. Press ESC to quit and return to the Chuya launcher.",
+  "chuyaguard.reconnect.server": "Server: %s · %s",
+  "chuyaguard.reconnect.esc": "Press ESC to quit and return to the Chuya launcher"
+}
+

@@ -1,0 +1,17 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.login.title') }}{% endblock %}
+{% block eyebrow %}IDENTITY GATEWAY{% endblock %}
+{% block subtitle %}欢迎回到初芽。登录后管理角色、皮肤与启动器外置登录。{% endblock %}
+
+{% block content %}
+  {% for row in rows %}
+    {{ include(row) }}
+  {% endfor %}
+{% endblock %}
+
+{% block before_foot %}
+  <script id="blessing-extra" type="application/json">
+    {{ extra|json_encode|raw }}
+  </script>
+{% endblock %}

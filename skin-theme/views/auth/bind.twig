@@ -1,0 +1,32 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.bind.title') }}{% endblock %}
+{% block eyebrow %}BIND EMAIL{% endblock %}
+{% block subtitle %}绑定邮箱后才能完成验证、找回密码并进入初芽服务器。{% endblock %}
+
+{% block content %}
+  <p class="login-box-msg">{{ trans('auth.bind.message') }}</p>
+  <form method="post" id="login-form" class="ch-form" action="{{ url('/auth/bind') }}">
+    {{ csrf_field() }}
+    <label class="ch-field">
+      <span>{{ trans('auth.email') }}</span>
+      <span class="ch-field__control">
+        <i class="fas fa-envelope" aria-hidden="true"></i>
+        <input name="email" type="email" placeholder="{{ trans('auth.email') }}" required>
+      </span>
+    </label>
+
+    <p class="ch-form__note">{{ trans('auth.bind.introduction') }}</p>
+
+    {% if errors.any %}
+      <div class="ch-alert ch-alert--warning">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+        <span>{{ errors.first }}</span>
+      </div>
+    {% endif %}
+
+    <button type="submit" class="ch-btn ch-btn--primary ch-btn--block">
+      {{ trans('auth.bind.button') }}
+    </button>
+  </form>
+{% endblock %}

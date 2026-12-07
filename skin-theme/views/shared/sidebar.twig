@@ -1,0 +1,78 @@
+<aside class="ch-sidebar{{ scope == 'admin' ? ' ch-sidebar--admin' : '' }}" id="ch-sidebar">
+  <button class="ch-sidebar__close" type="button" aria-label="关闭侧边栏" data-ch-nav-close>
+    <i class="fas fa-times" aria-hidden="true"></i>
+  </button>
+  <a href="{{ url('/') }}" class="ch-sidebar__brand">
+    <span class="ch-brand__mark">
+      <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="{{ site_name }}">
+    </span>
+    <span class="ch-brand__text">
+      <strong>{{ site_name }}</strong>
+      <em>SPROUT NETWORK</em>
+    </span>
+  </a>
+
+  {{ include('shared.user-panel') }}
+
+  <nav class="ch-navlist" aria-label="用户导航">
+    {% if scope == 'user' %}
+      <span class="ch-navlist__label">用户中心</span>
+      <ul class="ch-navlist__group">
+        {{ include('shared.side-menu', {type: 'user'}) }}
+      </ul>
+
+      <span class="ch-navlist__label">探索</span>
+      <ul class="ch-navlist__group">
+        {{ include('shared.side-menu', {type: 'explore'}) }}
+      </ul>
+
+      {% if auth_user().admin %}
+        <span class="ch-navlist__label">管理</span>
+        <ul class="ch-navlist__group">
+          <li class="ch-navlist__item">
+            <a class="ch-navlist__link" href="{{ url('admin') }}">
+              <i class="fas fa-cog" aria-hidden="true"></i>
+              <span>{{ trans('general.admin-panel') }}</span>
+            </a>
+          </li>
+        </ul>
+      {% endif %}
+    {% elseif scope == 'admin' %}
+      <span class="ch-navlist__label">管理面板</span>
+      <ul class="ch-navlist__group">
+        {{ include('shared.side-menu', {type: 'admin'}) }}
+      </ul>
+      <span class="ch-navlist__label">返回</span>
+      <ul class="ch-navlist__group">
+        <li class="ch-navlist__item">
+          <a class="ch-navlist__link" href="{{ url('user') }}">
+            <i class="fas fa-user" aria-hidden="true"></i>
+            <span>{{ trans('general.user-center') }}</span>
+          </a>
+        </li>
+        <li class="ch-navlist__item">
+          <a class="ch-navlist__link" href="{{ url('skinlib') }}">
+            <i class="fas fa-archive" aria-hidden="true"></i>
+            <span>{{ trans('general.skinlib') }}</span>
+          </a>
+        </li>
+      </ul>
+    {% endif %}
+  </nav>
+
+  <div class="ch-sidebar__node">
+    <span class="ch-eyebrow">PRIME NODE</span>
+    <strong>初芽 · 根系世界</strong>
+    <em>1.21.1 · NeoForge 21.1.268</em>
+    <button type="button" class="ch-nodecopy" data-ch-copy="103.79.184.61:25565">
+      <span>103.79.184.61:25565</span>
+      <i class="fas fa-copy" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="ch-sidebar__foot">
+    <span class="ch-sidebar__pulse"><i></i> YGGDRASIL LINK</span>
+    <a href="{{ url('/') }}">返回首页</a>
+  </div>
+</aside>
+<div class="ch-scrim" data-ch-nav-close aria-hidden="true"></div>

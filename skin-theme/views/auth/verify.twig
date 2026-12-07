@@ -1,0 +1,35 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.verify.title') }}{% endblock %}
+{% block eyebrow %}EMAIL VERIFICATION{% endblock %}
+{% block subtitle %}验证邮箱后即可创建游戏角色并使用初芽外置登录。{% endblock %}
+
+{% block content %}
+  <p class="login-box-msg">{{ trans('auth.bind.message') }}</p>
+  <form method="post" class="ch-form">
+    {{ csrf_field() }}
+    <label class="ch-field">
+      <span>{{ trans('auth.email') }}</span>
+      <span class="ch-field__control">
+        <i class="fas fa-envelope" aria-hidden="true"></i>
+        <input type="email" name="email" placeholder="{{ trans('auth.email') }}" required>
+      </span>
+    </label>
+
+    {% if errors.any %}
+      <div class="ch-alert ch-alert--danger">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+        <span>{{ errors.first }}</span>
+      </div>
+    {% elseif session_has('errorMessage') %}
+      <div class="ch-alert ch-alert--danger">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+        <span>{{ session_pull('errorMessage') }}</span>
+      </div>
+    {% endif %}
+
+    <button type="submit" class="ch-btn ch-btn--primary ch-btn--block">
+      {{ trans('general.submit') }}
+    </button>
+  </form>
+{% endblock %}

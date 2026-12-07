@@ -1,0 +1,12 @@
+{
+  "chuyaguard.reconnect.title": "初芽 · 重新连接",
+  "chuyaguard.reconnect.title_disabled": "初芽 · 需要返回启动器",
+  "chuyaguard.reconnect.initial": "正在进入初芽服务器…",
+  "chuyaguard.reconnect.countdown": "%s 秒后重新连接",
+  "chuyaguard.reconnect.connecting": "正在建立连接…",
+  "chuyaguard.reconnect.multiplayer_blocked": "该启动器仅允许连接初芽服务器。",
+  "chuyaguard.reconnect.retry_disabled": "自动重连已关闭，请按 ESC 退出游戏并返回初芽启动器。",
+  "chuyaguard.reconnect.server": "服务器：%s · %s",
+  "chuyaguard.reconnect.esc": "按 ESC 退出游戏并返回初芽启动器"
+}
+
