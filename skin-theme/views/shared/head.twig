@@ -1,0 +1,34 @@
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<meta name="theme-color" content="#04110b">
+<meta name="keywords" content="{{ seo.keywords }}">
+<meta name="description" content="{{ seo.description }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ site_name }} · 初芽通行证">
+<meta property="og:description" content="{{ seo.description }}">
+<meta property="og:image" content="{{ url('/theme-chuya/img/logo.png') }}">
+<meta name="twitter:card" content="summary_large_image">
+{{ seo.extra|striptags('<meta>')|raw }}
+<link rel="preconnect" href="https://unpkg.com/" crossorigin>
+{% if custom_cdn_host %}
+  <link rel="preconnect" href="{{ custom_cdn_host }}" id="cdn-host" crossorigin>
+{% endif %}
+<script id="blessing-globals" type="application/json">{{ blessing|json_encode|raw }}</script>
+<script src="{{ url('/meta.js') }}"></script>
+<link rel="stylesheet" href="https://unpkg.com/@fortawesome/fontawesome-free@5.15.4/css/all.min.css" crossorigin>
+{{ include('assets.style', ignore_missing = true) }}
+<link rel="stylesheet" href="{{ url('/theme-chuya/chuya.css') }}?v=20261204e">
+<script defer src="{{ url('/theme-chuya/chuya.js') }}?v=20261204e"></script>
+{% for link in links %}
+  <link{% for attribute, value in link %} {{ attribute }}="{{ value|raw }}"{% endfor %}>
+{% endfor %}
+<link rel="shortcut icon" href="{{ url('/theme-chuya/img/favicon.png') }}">
+<link rel="icon" type="image/png" href="{{ url('/theme-chuya/img/favicon.png') }}" sizes="64x64">
+<link rel="apple-touch-icon" href="{{ url('/theme-chuya/img/logo.png') }}" sizes="256x256">
+{% if inline_css %}
+  <style>{{ inline_css|striptags|raw }}</style>
+{% endif %}
+{{ extra_head|join('\n')|raw }}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+  <head>
+    {{ include('shared.head') }}
+    <title>{% block title %}{% endblock %} - {{ site_name }}</title>
+  </head>
+
+  <body class="ch-skin{{ dark_mode ? ' dark-mode' : '' }}">
+    <a class="ch-skip" href="#ch-main">跳到主要内容</a>
+
+    <header class="ch-nav ch-nav--skin">
+      <div class="ch-nav__inner">
+        <a class="ch-brand" href="{{ url('/') }}">
+          <span class="ch-brand__mark">
+            <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="{{ site_name }}">
+          </span>
+          <span class="ch-brand__text">
+            <strong>{{ site_name }}</strong>
+            <em>SPROUT NETWORK</em>
+          </span>
+        </a>
+
+        <nav class="ch-nav__links" aria-label="皮肤库导航">
+          <a class="is-active" href="{{ url('skinlib') }}">{{ trans('general.skinlib') }}</a>
+          {% if auth_check() %}
+            <a href="{{ url('user/closet') }}">{{ trans('general.my-closet') }}</a>
+            <a href="{{ url('skinlib/upload') }}">{{ trans('skinlib.general.upload-new-skin') }}</a>
+          {% endif %}
+        </nav>
+
+        <div class="ch-nav__right">
+          <ul class="ch-nav__menu">
+            {% if auth_check() %}
+              {{ include('shared.notifications') }}
+            {% endif %}
+            {{ include('shared.languages') }}
+            {% if auth_check() %}
+              {{ include('shared.user-menu') }}
+            {% else %}
+              <li class="ch-nav__login">
+                <a class="ch-btn ch-btn--ghost ch-btn--sm" href="{{ url('auth/login') }}">
+                  <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+                  {{ trans('general.login') }}
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+          <button class="ch-nav__toggle" type="button" aria-label="打开导航" data-ch-nav-toggle>
+            <i class="fas fa-bars" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="ch-skinmain" id="ch-main">
+      <header class="ch-pagehead ch-pagehead--skin">
+        <div>
+          <span class="ch-eyebrow">SKIN LIBRARY · SPROUT ARCHIVE</span>
+          <h1>{{ block('title') }}</h1>
+        </div>
+        <div class="ch-pagehead__actions">
+          {% if auth_check() %}
+            <a class="ch-btn ch-btn--primary ch-btn--sm" href="{{ url('skinlib/upload') }}">
+              <i class="fas fa-upload" aria-hidden="true"></i> 上传新材质
+            </a>
+          {% endif %}
+          <a class="ch-btn ch-btn--ghost ch-btn--sm" href="{{ url('user') }}">用户中心</a>
+        </div>
+      </header>
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="ch-footer">
+      <div class="ch-footer__inner">
+        {{ include('shared.copyright') }}
+      </div>
+    </footer>
+
+    {% block before_foot %}{% endblock %}
+    {{ include('shared.foot') }}
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<li class="nav-item ch-navlist__item {{ item.classes|join(' ') }}">
+  {% if item.children %}
+    <a class="ch-navlist__link" href="#" data-toggle="collapse" aria-expanded="false">
+      <i class="{{ item.icon == 'fa-circle' ? 'far' : 'fas' }} {{ item.icon }}" aria-hidden="true"></i>
+      <span>{{ trans(item.title) }}</span>
+      <i class="fas fa-angle-down ch-navlist__chev" aria-hidden="true"></i>
+    </a>
+    <ul class="ch-navlist__sub">
+      {% for child in item.children %}
+        {{ include('shared.side-menu-item', {item: child}) }}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <a
+      href="{{ url(item.link) }}"
+      class="ch-navlist__link {{ item.active ? 'is-active' }}"
+      {% if attribute(item, 'new-tab') %}
+        target="_blank"
+        rel="noopener noreferrer"
+      {% endif %}
+    >
+      <i class="{{ item.icon == 'fa-circle' ? 'far' : 'fas' }} {{ item.icon }}" aria-hidden="true"></i>
+      <span>{{ trans(item.title) }}</span>
+      {% if item.active %}<i class="fas fa-circle ch-navlist__dot" aria-hidden="true"></i>{% endif %}
+    </a>
+  {% endif %}
+</li>

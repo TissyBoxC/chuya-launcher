@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "chuyaguard"
+version = "1.0.0"
+displayName = "Chuya Guard"
+description = '''
+初芽启动器的客户端约束模组。启动器通过 JVM 系统属性指定服务器后，客户端会自动连接；ESC 会直接退出游戏并返回启动器，断线会自动重连。
+'''
+logoFile = "chuyaguard.png"
+
+[[dependencies.chuyaguard]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.chuyaguard]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"
+

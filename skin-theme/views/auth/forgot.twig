@@ -1,0 +1,26 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.forgot.title') }}{% endblock %}
+{% block eyebrow %}RECOVERY LINK{% endblock %}
+{% block subtitle %}输入注册邮箱，我们会发送一封密码重置邮件。{% endblock %}
+
+{% block content %}
+  <p class="login-box-msg">{{ trans('auth.forgot.message') }}</p>
+  {% if session_has('msg') %}
+    <div class="ch-alert ch-alert--warning">
+      <i class="fas fa-info-circle" aria-hidden="true"></i>
+      <span>{{ session_pull('msg') }}</span>
+    </div>
+  {% endif %}
+  <main></main>
+  <div class="ch-auth__links">
+    <a href="{{ url('auth/login') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> 返回登录</a>
+    <a href="{{ url('auth/register') }}">注册新账号</a>
+  </div>
+{% endblock %}
+
+{% block before_foot %}
+  <script id="blessing-extra" type="application/json">
+    {{ extra|json_encode|raw }}
+  </script>
+{% endblock %}

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+  <head>
+    {{ include('shared.head') }}
+    <title>{{ site_name }} · 初芽通行证</title>
+  </head>
+
+  <body class="ch-home{{ dark_mode ? ' dark-mode' : '' }}">
+    <a class="ch-skip" href="#ch-main">跳到主要内容</a>
+
+    <header class="ch-nav ch-nav--home" id="ch-nav">
+      <div class="ch-nav__inner">
+        <a class="ch-brand" href="{{ url('/') }}">
+          <span class="ch-brand__mark">
+            <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="{{ site_name }}">
+          </span>
+          <span class="ch-brand__text">
+            <strong>{{ site_name }}</strong>
+            <em>SPROUT NETWORK</em>
+          </span>
+        </a>
+
+        <nav class="ch-nav__links" aria-label="主导航">
+          <a href="{{ url('skinlib') }}">{{ trans('general.skinlib') }}</a>
+          <a href="#ch-features">通行证能力</a>
+          <a href="#ch-connect">接入步骤</a>
+        </nav>
+
+        <div class="ch-nav__right">
+          <ul class="ch-nav__menu">
+            {{ include('shared.languages') }}
+            {% if auth_check() %}
+              {{ include('shared.user-menu') }}
+            {% else %}
+              <li class="ch-nav__login">
+                <a class="ch-btn ch-btn--ghost ch-btn--sm" href="{{ url('auth/login') }}">
+                  <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+                  {{ trans('general.login') }}
+                </a>
+              </li>
+              <li class="ch-nav__register">
+                <a class="ch-btn ch-btn--primary ch-btn--sm" href="{{ url('auth/register') }}">
+                  {{ trans('general.register') }}
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+          <button class="ch-nav__toggle" type="button" aria-label="打开导航" data-ch-nav-toggle>
+            <i class="fas fa-bars" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="ch-main">
+      <section class="ch-hero">
+        <div class="ch-hero__glow" aria-hidden="true"></div>
+        <div class="ch-hero__inner">
+          <div class="ch-hero__copy">
+            <span class="ch-eyebrow ch-reveal">SEASON 01 · 科技冒险 · YGGDRASIL CONNECT</span>
+            <h1 class="ch-hero__title ch-reveal" style="--ch-delay: 60ms">
+              <span class="ch-hero__cn">{{ site_name }}</span>
+              <span class="ch-hero__en">SPROUT<span class="ch-hero__slash">/</span>HORIZON</span>
+            </h1>
+            <p class="ch-hero__lead ch-reveal" style="--ch-delay: 120ms">
+              {{ site_description }}。一张通行证，连接你的皮肤、角色与初芽启动器——
+              在机械与藤蔓之间，重新定义世界的生长方式。
+            </p>
+            <div class="ch-hero__actions ch-reveal" style="--ch-delay: 180ms">
+              {% if auth_check() %}
+                <a class="ch-btn ch-btn--primary ch-btn--lg" href="{{ url('user') }}">
+                  <i class="fas fa-compass" aria-hidden="true"></i>
+                  {{ trans('general.user-center') }}
+                </a>
+              {% else %}
+                <a class="ch-btn ch-btn--primary ch-btn--lg" href="{{ url('auth/register') }}">
+                  <i class="fas fa-seedling" aria-hidden="true"></i>
+                  创建初芽通行证
+                </a>
+              {% endif %}
+              <a class="ch-btn ch-btn--ghost ch-btn--lg" href="{{ url('skinlib') }}">
+                浏览皮肤库
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+            <div class="ch-hero__meta ch-reveal" style="--ch-delay: 240ms">
+              <span><strong>1.21.1</strong><em>GAME VERSION</em></span>
+              <span><strong>242</strong><em>MODS LOADED</em></span>
+              <span><strong>01</strong><em>SEASON</em></span>
+            </div>
+          </div>
+
+          <div class="ch-hero__art ch-reveal" style="--ch-delay: 160ms" aria-hidden="true">
+            <div class="ch-hero__ring ch-hero__ring--outer"></div>
+            <div class="ch-hero__ring ch-hero__ring--inner"></div>
+            <div class="ch-hero__sigil">
+              <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="">
+            </div>
+            <div class="ch-hero__card">
+              <span class="ch-eyebrow">PRIME NODE · 01</span>
+              <strong>初芽 · 根系世界</strong>
+              <em>NEOFORGE 21.1.268 / WHITELIST</em>
+              <span class="ch-hero__pulse"><i></i> YGGDRASIL LINK READY</span>
+            </div>
+          </div>
+        </div>
+        <div class="ch-hero__scroll" aria-hidden="true">
+          <span>SCROLL TO EXPLORE</span>
+          <i class="fas fa-chevron-down"></i>
+        </div>
+      </section>
+
+      <section class="ch-strip" aria-label="服务器概览">
+        <div class="ch-strip__inner">
+          <div class="ch-strip__item"><span>SEASON</span><strong>01 · 根系展开</strong></div>
+          <div class="ch-strip__item"><span>WORLD</span><strong>科技冒险整合包</strong></div>
+          <div class="ch-strip__item"><span>IDENTITY</span><strong>Yggdrasil 外置登录</strong></div>
+          <div class="ch-strip__item"><span>ACCESS</span><strong>白名单 · 正版验证</strong></div>
+        </div>
+      </section>
+
+      <section class="ch-section ch-features" id="ch-features">
+        <div class="ch-section__head ch-reveal">
+          <span class="ch-eyebrow">PASSPORT CAPABILITIES</span>
+          <h2>一张通行证，贯穿整个初芽世界</h2>
+          <p>注册皮肤站账号即可登录启动器，无需额外注册；角色、皮肤与外置登录凭证自动同步。</p>
+        </div>
+        <div class="ch-feature-grid">
+          <article class="ch-feature ch-reveal">
+            <span class="ch-feature__index">01</span>
+            <span class="ch-feature__icon"><i class="fas fa-id-badge" aria-hidden="true"></i></span>
+            <h3>统一通行证</h3>
+            <p>皮肤站账号即启动器账号。注册、验证邮箱、登录与找回密码都在同一处完成。</p>
+          </article>
+          <article class="ch-feature ch-reveal" style="--ch-delay: 80ms">
+            <span class="ch-feature__index">02</span>
+            <span class="ch-feature__icon"><i class="fas fa-cubes" aria-hidden="true"></i></span>
+            <h3>多角色档案</h3>
+            <p>一个账号可绑定多个游戏角色，独立皮肤、披风与材质，进服前自由选择。</p>
+          </article>
+          <article class="ch-feature ch-reveal" style="--ch-delay: 160ms">
+            <span class="ch-feature__index">03</span>
+            <span class="ch-feature__icon"><i class="fas fa-tshirt" aria-hidden="true"></i></span>
+            <h3>皮肤衣柜</h3>
+            <p>上传、收藏和管理皮肤与披风，一键应用到角色，游戏内即时生效。</p>
+          </article>
+          <article class="ch-feature ch-reveal" style="--ch-delay: 240ms">
+            <span class="ch-feature__index">04</span>
+            <span class="ch-feature__icon"><i class="fas fa-link" aria-hidden="true"></i></span>
+            <h3>拖拽直登</h3>
+            <p>将“外置登录”按钮拖入初芽启动器，自动完成授权并读取当前角色，无需再次输入密码。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="ch-section ch-steps" id="ch-connect">
+        <div class="ch-section__head ch-reveal">
+          <span class="ch-eyebrow">THREE STEPS TO SPROUT</span>
+          <h2>三步进入初芽世界</h2>
+        </div>
+        <div class="ch-step-grid">
+          <article class="ch-step ch-reveal">
+            <span class="ch-step__num">01</span>
+            <h3>注册通行证</h3>
+            <p>使用邮箱注册初芽皮肤站账号，并完成邮箱验证。</p>
+            <a href="{{ url('auth/register') }}">立即注册 <i class="fas fa-arrow-right"></i></a>
+          </article>
+          <article class="ch-step ch-reveal" style="--ch-delay: 80ms">
+            <span class="ch-step__num">02</span>
+            <h3>创建游戏角色</h3>
+            <p>在用户中心创建至少一个游戏角色，设置角色名与皮肤。</p>
+            <a href="{{ url('user/player') }}">角色管理 <i class="fas fa-arrow-right"></i></a>
+          </article>
+          <article class="ch-step ch-reveal" style="--ch-delay: 160ms">
+            <span class="ch-step__num">03</span>
+            <h3>拖入启动器</h3>
+            <p>在仪表盘把“外置登录”按钮拖入初芽启动器，直接完成登录并启动。</p>
+            <a href="{{ url('user') }}">前往仪表盘 <i class="fas fa-arrow-right"></i></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="ch-cta ch-reveal">
+        <div class="ch-cta__inner">
+          <div>
+            <span class="ch-eyebrow">READY TO GROW</span>
+            <h2>世界树已经苏醒，<br>就差你的第一片叶子。</h2>
+          </div>
+          <a class="ch-btn ch-btn--primary ch-btn--lg" href="{{ url('auth/register') }}">
+            创建通行证
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ch-footer ch-footer--home">
+      <div class="ch-footer__inner">
+        <div class="ch-footer__brand">
+          <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="">
+          <div><strong>{{ site_name }}</strong><em>SPROUT NETWORK · SEASON 01</em></div>
+        </div>
+        <div class="ch-footer__links">
+          <a href="{{ url('skinlib') }}">{{ trans('general.skinlib') }}</a>
+          <a href="{{ url('auth/login') }}">{{ trans('general.login') }}</a>
+          <a href="{{ url('auth/register') }}">{{ trans('general.register') }}</a>
+        </div>
+        <div class="ch-footer__legal">{{ include('shared.copyright') }}</div>
+      </div>
+    </footer>
+
+    {{ include('shared.foot') }}
+  </body>
+</html>

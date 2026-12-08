@@ -1,0 +1,52 @@
+{% extends 'user.base' %}
+
+{% block title %}{{ trans('general.my-reports') }}{% endblock %}
+{% block eyebrow %}REPORT TRACKER{% endblock %}
+
+{% block content %}
+  <div class="ch-card">
+    <div class="ch-card__head">
+      <div>
+        <span class="ch-eyebrow">AUDIT TRAIL</span>
+        <h2>举报记录</h2>
+      </div>
+      <span class="ch-tag">{{ reports|length }} 条记录</span>
+    </div>
+    <div class="ch-card__body ch-card__body--flush">
+      <div class="table-responsive">
+        <table class="table ch-table">
+          <thead>
+            <tr>
+              <th>{{ trans('front-end.report.tid') }}</th>
+              <th>{{ trans('front-end.report.reason') }}</th>
+              <th>{{ trans('front-end.report.status-title') }}</th>
+              <th>{{ trans('front-end.report.time') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for report in reports %}
+              <tr>
+                <td>
+                  <span class="ch-mono">#{{ report.tid }}</span>
+                  <a class="ch-inline-link" href="{{ route('skinlib.show', {texture: report.tid}, false) }}" target="_blank" rel="noopener">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                  </a>
+                </td>
+                <td>{{ report.reason }}</td>
+                <td><span class="ch-tag">{{ trans('front-end.report.status')[report.status] }}</span></td>
+                <td class="ch-muted">{{ report.report_at }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4"><div class="ch-empty">暂无举报记录</div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="ch-card__foot">
+      {{ reports.links()|raw }}
+    </div>
+  </div>
+{% endblock %}

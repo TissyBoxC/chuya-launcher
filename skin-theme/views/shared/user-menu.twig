@@ -1,0 +1,56 @@
+<li class="nav-item dropdown user-menu ch-usermenu">
+  <a href="#" class="ch-usermenu__trigger" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <picture>
+      <source srcset="{{ avatar }}" type="image/webp">
+      <img src="{{ avatar_png }}" class="bs-avatar" alt="{{ user.nickname ?? user.email }}">
+    </picture>
+    <span class="ch-usermenu__name" data-mark="nickname">{{ user.nickname ?? user.email }}</span>
+    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+  </a>
+
+  <div class="dropdown-menu dropdown-menu-right ch-dropdown">
+    <div class="ch-dropdown__head">
+      <span>当前身份</span>
+      <strong data-mark="nickname">{{ user.nickname ?? user.email }}</strong>
+      <em>YGGDRASIL PASSPORT</em>
+    </div>
+    <a class="dropdown-item" href="{{ url('user') }}">
+      <i class="fas fa-compass" aria-hidden="true"></i>
+      {{ trans('general.user-center') }}
+    </a>
+    <a class="dropdown-item" href="{{ url('user/profile') }}">
+      <i class="fas fa-user" aria-hidden="true"></i>
+      {{ trans('general.profile') }}
+    </a>
+    <a class="dropdown-item" href="{{ url('user/player') }}">
+      <i class="fas fa-cubes" aria-hidden="true"></i>
+      角色管理
+    </a>
+    <div class="dropdown-divider"></div>
+    {% if user.admin %}
+      <a class="dropdown-item" href="{{ url('admin') }}">
+        <i class="fas fa-cog" aria-hidden="true"></i>
+        {{ trans('general.admin-panel') }}
+      </a>
+      <a class="dropdown-item" href="{{ url('admin/users') }}">
+        <i class="fas fa-users" aria-hidden="true"></i>
+        {{ trans('general.user-manage') }}
+      </a>
+      <a class="dropdown-item" href="{{ url('admin/reports') }}">
+        <i class="fas fa-flag" aria-hidden="true"></i>
+        {{ trans('general.report-manage') }}
+      </a>
+      {% if cli %}
+        <a class="dropdown-item" href="#" id="launch-cli">
+          <i class="fas fa-terminal" aria-hidden="true"></i>
+          Web CLI
+        </a>
+      {% endif %}
+      <div class="dropdown-divider"></div>
+    {% endif %}
+    <a class="dropdown-item ch-dropdown__danger" href="#" id="logout-button">
+      <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+      {{ trans('general.logout') }}
+    </a>
+  </div>
+</li>

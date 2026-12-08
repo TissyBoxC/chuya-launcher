@@ -1,0 +1,33 @@
+{% set repo = 'https://github.com/bs-community/blessing-skin-server' %}
+{% set rules = {'{site_name}': site_name, '{site_url}': site_url} %}
+
+<div class="ch-credit">
+  <div class="ch-credit__brand">
+    <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="">
+    <div>
+      <strong>{{ site_name }}</strong>
+      <em>SPROUT NETWORK · SEASON 01</em>
+    </div>
+  </div>
+  <div class="ch-credit__copy">
+    {{ custom_copyright|replace(rules)|raw }}
+  </div>
+  <!-- YOU CAN NOT MODIFIY THE COPYRIGHT TEXT W/O PERMISSION -->
+  <div id="copyright-text" class="ch-credit__engine">
+    {% if copyright == 0 %}
+      Powered with ❤ by <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a>.
+    {% elseif copyright == 1 %}
+      Powered by <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a>.
+    {% elseif copyright == 2 %}
+      Proudly powered by <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a>.
+    {% elseif copyright == 3 %}
+      由 <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a> 强力驱动。
+    {% elseif copyright == 4 %}
+      采用 <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a> 搭建。
+    {% elseif copyright == 5 %}
+      使用 <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a> 稳定运行。
+    {% else %}
+      自豪地采用 <a href="{{ repo }}" target="_blank" rel="noopener">Blessing Skin Server</a>。
+    {% endif %}
+  </div>
+</div>

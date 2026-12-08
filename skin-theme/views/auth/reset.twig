@@ -1,0 +1,15 @@
+{% extends 'auth.base' %}
+
+{% block title %}{{ trans('auth.reset.title') }}{% endblock %}
+{% block eyebrow %}RESET CREDENTIAL{% endblock %}
+{% block subtitle %}为账号 {{ user.nickname }} 设置新的通行密钥。{% endblock %}
+
+{% block content %}
+  <p class="login-box-msg">
+    {{ trans('auth.reset.message', {username: user.nickname}) }}
+  </p>
+  <main></main>
+  <div class="ch-auth__links">
+    <a href="{{ url('auth/login') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> 返回登录</a>
+  </div>
+{% endblock %}

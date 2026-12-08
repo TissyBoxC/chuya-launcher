@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="robots" content="noindex,nofollow">
+    <title>{% block title %}{% endblock %} - {{ site_name }}</title>
+    {{ include('assets.spectre', ignore_missing = true) }}
+    <link rel="stylesheet" href="{{ url('/theme-chuya/chuya.css') }}?v=20261204e">
+    <link rel="shortcut icon" href="{{ url('/theme-chuya/img/favicon.png') }}">
+    <link rel="icon" type="image/png" href="{{ url('/theme-chuya/img/favicon.png') }}" sizes="64x64">
+    {% for style in styles %}
+      <link rel="stylesheet" href="{{ style }}">
+    {% endfor %}
+  </head>
+
+  <body class="ch-error">
+    <div class="ch-error__bg" aria-hidden="true"></div>
+    <main class="ch-error__inner">
+      <a class="ch-brand ch-brand--error" href="{{ url('/') }}">
+        <span class="ch-brand__mark">
+          <img src="{{ url('/theme-chuya/img/logo.png') }}" alt="{{ site_name }}">
+        </span>
+        <span class="ch-brand__text">
+          <strong>{{ site_name }}</strong>
+          <em>SPROUT NETWORK</em>
+        </span>
+      </a>
+
+      <div class="ch-error__card">
+        <span class="ch-eyebrow">SYSTEM ANOMALY</span>
+        <div class="ch-error__code">{% block code %}ERROR{% endblock %}</div>
+        <h1>{% block subtitle %}系统遇到了一点小问题{% endblock %}</h1>
+        <div class="ch-error__message">{% block message %}{% endblock %}</div>
+        <div class="ch-error__actions">
+          <a class="ch-btn ch-btn--primary" href="{{ url('/') }}">返回初芽首页</a>
+          <a class="ch-btn ch-btn--ghost" href="{{ url('skinlib') }}">皮肤库</a>
+        </div>
+      </div>
+
+      <div class="ch-error__meta">
+        <span>{{ site_name }} · SEASON 01</span>
+        {% if auth_user().admin %}
+          <a href="https://blessing.netlify.com/faq.html" target="_blank" rel="noopener">FAQ</a>
+        {% endif %}
+      </div>
+    </main>
+    {% for script in scripts %}
+      <script src="{{ script }}"></script>
+    {% endfor %}
+  </body>
+</html>

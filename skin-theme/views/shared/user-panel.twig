@@ -1,0 +1,22 @@
+<a class="ch-userpanel" href="{{ url('user/profile') }}">
+  <span class="ch-userpanel__avatar">
+    <picture>
+      <source srcset="{{ avatar }}" type="image/webp">
+      <img src="{{ avatar_png }}" class="bs-avatar" alt="{{ user.nickname ?? user.email }}">
+    </picture>
+    <i class="ch-userpanel__online" aria-hidden="true"></i>
+  </span>
+  <span class="ch-userpanel__body">
+    <span class="ch-userpanel__name" data-mark="nickname">{{ user.nickname ?? user.email }}</span>
+    <span class="ch-userpanel__meta">
+      {% if user.admin %}
+        <em class="ch-tag ch-tag--gold">STAFF</em>
+      {% else %}
+        <em class="ch-tag">PRIME MEMBER</em>
+      {% endif %}
+      <em>UID {{ user.uid }}</em>
+    </span>
+  </span>
+  <i class="fas fa-chevron-right ch-userpanel__chev" aria-hidden="true"></i>
+</a>
+

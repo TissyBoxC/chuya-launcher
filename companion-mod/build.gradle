@@ -1,0 +1,69 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.149'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'chuya.serverHost', '127.0.0.1'
+            systemProperty 'chuya.serverPort', '25565'
+            systemProperty 'chuya.autoReconnect', 'true'
+            systemProperty 'chuya.exitOnPause', 'true'
+            systemProperty 'chuya.allowMultiplayerScreen', 'false'
+        }
+    }
+
+    mods {
+        chuyaguard {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.register('selfTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs GuardConfig and launcher policy combination self-checks.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.chuya.chuyaguard.SelfTests'
+}
+
+tasks.named('check').configure {
+    dependsOn tasks.named('selfTest')
+}
+
+tasks.named('test').configure {
+    failOnNoDiscoveredTests = false
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes(
+            'Implementation-Title': mod_name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor': 'Chuya'
+        )
+    }
+}
+

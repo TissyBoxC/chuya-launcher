@@ -1,0 +1,54 @@
+# Dependencies
+**/node_modules/
+
+# Build, packaging and generated output
+**/build/
+!launcher/build/
+!launcher/build/**
+**/dist/
+**/out/
+**/release/
+**/.packaging/
+**/.gradle/
+**/logs/
+.gradle-home/
+.tmp-deploy/
+.packaging/
+*.tsbuildinfo
+
+# Test and audit evidence
+**/test-results/
+**/test-results-*/
+**/coverage/
+**/audit/
+**/.tmp-*/
+server/PROOF-assets/
+server/.tmp-*/
+server/.audit-*.json
+
+# Runtime payloads and local data
+launcher/resources/game/
+launcher/resources/runtime/
+launcher/scripts/tmp-*
+server/backups/
+server/prisma/*.db
+server/prisma/*.db-journal
+server/public/admin/
+
+# Secrets and machine-local configuration
+server/.env
+server/.env.*
+!server/.env.example
+!server/deploy/.env.production.example
+*.local.json
+
+# Logs and duplicate compiled artifact
+**/*.log
+/index.js
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model LauncherConfig {
+  id                       String   @id @default("default")
+  serverName               String   @default("初芽")
+  serverTagline            String   @default("在机械与藤蔓之间，重写世界的生长法则")
+  serverHost               String   @default("103.79.184.61")
+  serverPort               Int      @default(25565)
+  serverDescription        String   @default("初芽 · 科技冒险整合包服务器")
+  yggdrasilBaseUrl         String   @default("https://chuya.103-79-184-61.sslip.io/api/yggdrasil")
+  skinSiteUrl              String   @default("https://chuya.103-79-184-61.sslip.io")
+  oauthIssuerUrl           String   @default("https://auth.chuya.103-79-184-61.sslip.io")
+  oauthClientId            String   @default("1")
+  registrationUrl          String   @default("https://chuya.103-79-184-61.sslip.io/auth/register")
+  forgotPasswordUrl        String   @default("https://chuya.103-79-184-61.sslip.io/auth/forgot")
+  avatarUrlTemplate        String   @default("https://chuya.103-79-184-61.sslip.io/avatar/{username}")
+  defaultVersion           String   @default("Clark")
+  gameVersion              String   @default("1.21.1")
+  loaderVersion            String   @default("NeoForge 21.1.268")
+  minMemoryMb              Int      @default(4096)
+  maxMemoryMb              Int      @default(16384)
+  defaultMemoryMb          Int      @default(8192)
+  recommendedJavaMajor     Int      @default(21)
+  autoConnect              Boolean  @default(true)
+  forceExitOnEsc           Boolean  @default(true)
+  allowMultiplayerScreen   Boolean  @default(false)
+  maintenanceMode          Boolean  @default(false)
+  maintenanceMessage       String   @default("初芽正在进行根系休整，请稍后回来。")
+  launcherMinVersion       String   @default("1.0.0")
+  announcementFallback     String   @default("欢迎来到初芽。请使用皮肤站账号登录，世界正在等待新的生长。")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+model User {
+  id              String           @id @default(cuid())
+  yggdrasilUuid   String           @unique
+  username        String
+  displayName     String?
+  banned          Boolean          @default(false)
+  bannedReason    String?
+  bannedAt        DateTime?
+  lastLoginAt     DateTime?
+  lastIpHash       String?
+  loginCount      Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  sessions        LauncherSession[]
+
+  @@index([username])
+  @@index([banned])
+}
+
+model LauncherSession {
+  id                   String    @id @default(cuid())
+  userId               String
+  tokenHash            String    @unique
+  yggAccessTokenEnc    String
+  yggClientTokenEnc    String
+  clientTokenHash      String
+  authMethod           String    @default("password")
+  oauthRefreshTokenEnc String?
+  oauthIssuerUrl       String?
+  expiresAt            DateTime
+  revokedAt            DateTime?
+  lastUsedAt           DateTime?
+  ipHash               String?
+  userAgent            String?
+  launcherVersion      String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  category    String   @default("更新")
+  pinned      Boolean  @default(false)
+  published   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, pinned, sortOrder])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actor       String
+  action      String
+  target      String?
+  detail      String?
+  ipHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  jtiHash    String    @unique
+  username   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  ipHash     String?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@index([revokedAt])
+}

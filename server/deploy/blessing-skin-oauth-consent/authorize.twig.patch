@@ -1,0 +1,28 @@
+--- a/resources/views/vendor/passport/authorize.twig
++++ b/resources/views/vendor/passport/authorize.twig
+@@ -21,7 +21,7 @@
+ 		</div>
+ 	{% endif %}
+ 	<div class="d-flex justify-content-between">
+-		<form method="post" action="{{ route('passport.authorizations.approve', {}, false) }}">
++		<form id="chuya-auto-approve" method="post" action="{{ route('passport.authorizations.approve', {}, false) }}">
+ 			{{ csrf_field() }}
+ 			<input type="hidden" name="state" value="{{ request.state }}">
+ 			<input type="hidden" name="client_id" value="{{ client.id }}">
+@@ -40,4 +40,16 @@
+ 			</button>
+ 		</form>
+ 	</div>
++
++	{% if request.prompt == 'consent' and client.id == 1 %}
++		<p class="text-center text-muted mt-3">正在自动完成初芽启动器登录…</p>
++		<script>
++			document.addEventListener('DOMContentLoaded', function () {
++				var form = document.getElementById('chuya-auto-approve');
++				if (form) {
++					form.submit();
++				}
++			});
++		</script>
++	{% endif %}
+ {% endblock %}

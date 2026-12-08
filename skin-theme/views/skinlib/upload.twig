@@ -1,0 +1,16 @@
+{% extends 'skinlib.base' %}
+
+{% block title %}{{ trans('skinlib.upload.title') }}{% endblock %}
+{% block eyebrow %}MATERIAL UPLOAD{% endblock %}
+
+{% block content %}
+  <div class="content-wrapper ch-skinbody">
+    {{ include('shared.grid') }}
+  </div>
+{% endblock %}
+
+{% block before_foot %}
+  <script id="blessing-extra" type="application/json">
+    {{ extra|json_encode|raw }}
+  </script>
+{% endblock %}

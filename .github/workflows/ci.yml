@@ -1,0 +1,174 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launcher:
+    name: 启动器 · 类型检查 / 测试 / 构建
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - name: 安装依赖
+        run: npm ci
+      - name: 类型检查
+        run: npm run typecheck
+      - name: 单元测试
+        run: npx vitest run --reporter=verbose
+      - name: 无载荷构建
+        run: npx electron-vite build
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: launcher-out
+          path: launcher/out
+          retention-days: 7
+          if-no-files-found: error
+
+  server:
+    name: 后端 · 类型检查 / 测试 / 构建
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: 安装依赖
+        working-directory: server
+        run: npm ci
+      - name: 类型检查
+        working-directory: server
+        run: npm run typecheck
+      - name: 初始化测试数据库
+        working-directory: server
+        env:
+          NODE_ENV: test
+          DATABASE_URL: file:./test.db
+        run: |
+          node scripts/ensure-sqlite-file.mjs
+          npx prisma db push --force-reset --skip-generate
+      - name: 单元测试
+        working-directory: server
+        env:
+          NODE_ENV: test
+          DATABASE_URL: file:./test.db
+        run: npx vitest run
+      - name: 构建后端与管理台
+        working-directory: server
+        run: npm run build
+      - name: 上传管理台构建产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: admin-dist
+          path: server/public/admin
+          retention-days: 7
+          if-no-files-found: error
+
+  companion:
+    name: 守护模组 · 编译 / 自检
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: companion-mod
+    steps:
+      - uses: actions/checkout@v7
+      - name: 安装 JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 安装 Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.4.1
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: 恢复离线 Maven 镜像缓存
+        id: mirror-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/companion-mirror-cache.zip
+          key: companion-maven-mirror-v1
+      - name: 下载离线 Maven 镜像
+        if: steps.mirror-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download ci-toolchain --pattern companion-mirror-cache.zip --dir $env:RUNNER_TEMP --clobber
+      - name: 准备离线 Maven 镜像
+        shell: pwsh
+        run: '& "$env:GITHUB_WORKSPACE/.github/ci/install-companion-mirror.ps1"'
+      - name: 校验 Gradle 构建描述
+        shell: pwsh
+        run: |
+          if (Select-String -Path settings.gradle,build.gradle -Pattern 'D:/service|adtmanagement' -Quiet) {
+            throw '构建脚本包含本机绝对路径'
+          }
+      - name: 编译与自检（离线）
+        shell: pwsh
+        run: gradle --no-daemon --console=plain --offline -I "$env:GITHUB_WORKSPACE/.github/ci/companion-mirror.gradle" build
+      - name: 上传模组产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: chuyaguard-jar
+          path: companion-mod/build/libs/*.jar
+          retention-days: 7
+          if-no-files-found: error
+
+  skin-theme:
+    name: 皮肤站主题 · 静态检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: 检查主题文件
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f skin-theme/public/theme-chuya/chuya.css
+          test -f skin-theme/public/theme-chuya/chuya.js
+          test -f skin-theme/views/shared/head.twig
+          test -f skin-theme/views/auth/login.twig
+          count="$(find skin-theme/views -name '*.twig' | wc -l)"
+          test "$count" -ge 25
+          echo "Twig views: $count"
+          missing=0
+          while IFS= read -r -d '' file; do
+            if ! grep -q '{%' "$file"; then
+              echo "未找到 Twig 语法：$file"
+              missing=1
+            fi
+          done < <(find skin-theme/views -name '*.twig' -print0)
+          test "$missing" -eq 0
+      - name: 检查主题引用的静态资源
+        shell: bash
+        run: |
+          set -euo pipefail
+          for asset in img/logo.png img/bg-app.jpg img/bg-auth.jpg img/favicon.png; do
+            test -f "skin-theme/public/theme-chuya/$asset"
+          done
+          grep -q 'theme-chuya' skin-theme/views/shared/head.twig
+
