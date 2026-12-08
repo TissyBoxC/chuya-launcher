@@ -74,13 +74,11 @@
 | `forceExitOnEsc` | `-Dchuya.exitOnPause=<true/false>` |
 | `allowMultiplayerScreen` | `-Dchuya.allowMultiplayerScreen=<true/false>` |
 
-只有当 `autoConnect === true` 时才追加：
+启动器不再向游戏进程注入 `--quickPlayMultiplayer`。直接进服由 `companion-mod` 读取上述属性并执行，
+这样同一个启动器也可以启动未安装守护模组的任意版本。
 
-```text
---quickPlayMultiplayer <host>:<port>
-```
-
-版本 JSON 中已有的 `--quickPlayMultiplayer`、`--server` 及其 `=` 形式参数会先被移除，防止旧整合包参数绕过后台策略。
+版本 JSON 中已有的全部 `--quickPlay*`（含 `--quickPlayXxx=value`）、`--server`
+及其 `=` 形式参数都会先被移除，防止旧整合包参数绕过守护模组策略。
 
 ### companion-mod 契约
 

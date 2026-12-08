@@ -70,9 +70,13 @@ describe('managed launcher settings', () => {
     } as never)
     expect(updated.backendUrl).toBe('https://launcher.103-79-184-61.sslip.io')
 
+    const clearedVersion = await store.update({ versionId: '' })
+    expect(clearedVersion.versionId).toBe('')
+
     const persisted = JSON.parse(
       await readFile(path.join(userDataDirectory, 'settings.json'), 'utf8')
-    ) as { values: { backendUrl: string } }
+    ) as { values: { backendUrl: string; versionId: string } }
     expect(persisted.values.backendUrl).toBe('https://launcher.103-79-184-61.sslip.io')
+    expect(persisted.values.versionId).toBe('')
   })
 })

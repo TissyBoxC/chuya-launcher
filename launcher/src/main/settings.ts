@@ -32,7 +32,7 @@ function defaultSettings(backendUrl: string): LauncherSettings {
   return {
     backendUrl,
     gameRoot: '',
-    versionId: process.env.CHUYA_DEFAULT_VERSION ?? 'Clark',
+    versionId: process.env.CHUYA_DEFAULT_VERSION ?? '',
     javaPath: '',
     memoryMb: getDefaultMemoryMb(),
     autoLogin: true,
@@ -50,7 +50,7 @@ function sanitizeSettings(
   return {
     backendUrl: base.backendUrl,
     gameRoot: String(merged.gameRoot || '').trim(),
-    versionId: String(merged.versionId || base.versionId).trim(),
+    versionId: String(merged.versionId ?? '').trim(),
     javaPath: String(merged.javaPath || '').trim(),
     memoryMb: sanitizeMemoryMb(merged.memoryMb, base.memoryMb),
     autoLogin: Boolean(merged.autoLogin),

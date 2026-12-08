@@ -210,6 +210,45 @@ function detectMcVersion(chain: RawVersionJson[], allArguments: string[]): strin
   return '未知'
 }
 
+function parseMcVersion(
+  mcVersion: string
+): { major: number; minor: number; patch: number } | null {
+  const match = /^(\d+)\.(\d+)(?:\.(\d+))?/.exec(mcVersion.trim())
+  if (!match) {
+    return null
+  }
+  return {
+    major: Number.parseInt(match[1] ?? '', 10),
+    minor: Number.parseInt(match[2] ?? '', 10),
+    patch: Number.parseInt(match[3] ?? '0', 10)
+  }
+}
+
+/**
+ * Infers the minimum Java major from the Minecraft version when a version JSON
+ * omits `javaVersion.majorVersion`. Unknown versions intentionally return 0 so
+ * the caller can fall back to the backend recommendation instead of assuming 8.
+ */
+export function inferJavaMajorForMcVersion(mcVersion: string): number {
+  const parsed = parseMcVersion(mcVersion)
+  if (!parsed || parsed.major !== 1) {
+    return 0
+  }
+  if (parsed.minor > 20 || (parsed.minor === 20 && parsed.patch >= 5)) {
+    return 21
+  }
+  if (parsed.minor >= 18) {
+    return 17
+  }
+  if (parsed.minor >= 17) {
+    return 16
+  }
+  if (parsed.minor >= 1) {
+    return 8
+  }
+  return 0
+}
+
 function detectLoader(
   mainClass: string,
   chain: RawVersionJson[],
@@ -296,6 +335,11 @@ async function resolveChain(
     ...resolveArgumentStrings(child.arguments?.game),
     ...(child.minecraftArguments ? [child.minecraftArguments] : [])
   ]
+  const mcVersion = detectMcVersion(chain, allArguments)
+  const inheritedJavaMajor =
+    parentMerged && parentMerged.javaMajor > 0
+      ? parentMerged.javaMajor
+      : undefined
 
   const merged: MergedVersion = {
     id: child.id ?? folderName,
@@ -324,8 +368,8 @@ async function resolveChain(
       child.minecraftArguments ?? parentMerged?.minecraftArguments,
     javaMajor:
       child.javaVersion?.majorVersion ??
-      parentMerged?.javaMajor ??
-      8,
+      inheritedJavaMajor ??
+      inferJavaMajorForMcVersion(mcVersion),
     jar: child.jar ?? parentMerged?.jar,
     logging: child.logging ?? parentMerged?.logging,
     rawChain: chain
@@ -740,8 +784,19 @@ export async function scanVersions(gameRoot: string): Promise<VersionInfo[]> {
 
   return infos.sort((a, b) => {
     if (a.runnable !== b.runnable) return a.runnable ? -1 : 1
-    if (a.folderName === 'Clark') return -1
-    if (b.folderName === 'Clark') return 1
     return a.folderName.localeCompare(b.folderName, undefined, { numeric: true })
   })
+}
+
+export function reconcileVersionSelection(
+  versions: VersionInfo[],
+  currentVersionId: string
+): string {
+  if (
+    currentVersionId &&
+    versions.some((version) => version.folderName === currentVersionId)
+  ) {
+    return currentVersionId
+  }
+  return versions.find((version) => version.runnable)?.folderName ?? ''
 }

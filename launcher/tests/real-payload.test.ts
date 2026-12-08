@@ -14,10 +14,6 @@ import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { materializePayload } from '../src/main/payload-materializer'
 import { buildLaunchPlan } from '../src/main/launch-plan'
-import {
-  verifyServerBundle,
-  verifyServerLaunchPlan
-} from '../src/main/bundle-integrity'
 
 const execFileAsync = promisify(execFile)
 
@@ -73,7 +69,7 @@ async function removeDirectory(directory: string): Promise<void> {
   }
 }
 
-describe.skipIf(!realPayloadAvailable)('real bundled Clark payload', () => {
+describe.skipIf(!realPayloadAvailable)('real bundled game payload', () => {
   it(
     'handles first run, second run, and repair while preserving existing player data',
     async () => {
@@ -106,15 +102,6 @@ describe.skipIf(!realPayloadAvailable)('real bundled Clark payload', () => {
       }
       expect(markerPayload.version).toBe(3)
       expect(markerPayload.fileCount).toBe(first?.totalFiles)
-
-      const bundle = await verifyServerBundle(
-        target,
-        path.join(launcherRoot, 'resources')
-      )
-      expect(bundle.payload.clarkMods).toBe(242)
-      expect(
-        bundle.payload.guardJar
-      ).toBe('versions/Clark/mods/chuyaguard-1.0.0.jar')
 
       const second = await materializePayload(realPayload, target, marker, () => undefined)
       expect(second?.copiedFiles).toBe(0)
@@ -196,16 +183,7 @@ describe.skipIf(!realPayloadAvailable)('real bundled Clark payload', () => {
       )
       expect(plan.args).toContain(`-Djava.library.path=${nativesDir}`)
       expect(plan.args.join('\n')).toContain('authlib-injector.jar')
-      expect(plan.args).toContain('--quickPlayMultiplayer')
-      const payloadMarker = JSON.parse(
-        await readFile(
-          path.join(launcherRoot, 'resources', 'game', 'payload.json'),
-          'utf8'
-        )
-      ) as { clarkMods: number }
-      expect(() =>
-        verifyServerLaunchPlan(plan.summary, payloadMarker.clarkMods)
-      ).not.toThrow()
+      expect(plan.args).not.toContain('--quickPlayMultiplayer')
 
       const extracted = (await readdir(nativesDir, { recursive: true }))
         .map((entry) => entry.toString())

@@ -31,6 +31,13 @@ public final class GuardConfigSelfTest {
         honorsBooleanAliasesAndDelayFloor();
         forceConnectDefaultsToLegacyAutoReconnect();
         forceConnectCanBeDecoupledFromRetry();
+        configAddressOverridesLegacyProperties();
+        configFallsBackToLegacyWhenAddressIsBlank();
+        blankAddressUsesLegacyBehaviourSwitches();
+        blankAddressWithoutLegacyHostStaysInert();
+        configCanDisableGuardEvenWithLegacyHost();
+        configAddressParsingIsSharedWithLegacy();
+        configValuesAreClampedAndDefaulted();
         return checks;
     }
 
@@ -164,6 +171,187 @@ public final class GuardConfigSelfTest {
         GuardConfig retryOnly = GuardConfig.from(values::get);
         check(!retryOnly.directConnectOnStartup(), "retry does not imply startup join");
         check(retryOnly.autoRetryOnDisconnect(), "retry remains enabled");
+    }
+
+    private static void configAddressOverridesLegacyProperties() {
+        Map<String, String> legacy = new HashMap<>();
+        legacy.put(GuardConfig.HOST_PROPERTY, "legacy.example.com");
+        legacy.put(GuardConfig.PORT_PROPERTY, "25565");
+        legacy.put(GuardConfig.SERVER_NAME_PROPERTY, "旧服");
+
+        GuardConfig config = GuardConfig.fromConfig(
+                true,
+                "mc.config.test:25580",
+                "配置服",
+                true,
+                false,
+                7,
+                false,
+                true,
+                legacy::get);
+
+        equal("mc.config.test", config.serverHost(), "config host wins");
+        equal(25580, config.serverPort(), "config port wins");
+        equal("配置服", config.serverName(), "config name wins");
+        check(config.forceConnect(), "autoConnect maps to forceConnect");
+        check(!config.autoReconnect(), "config autoReconnect wins");
+        check(!config.exitOnPause(), "config exitOnPause wins");
+        check(config.allowMultiplayerScreen(), "config multiplayer policy wins");
+        equal(7, config.reconnectDelaySeconds(), "config delay wins");
+        check(config.enabled(), "config address enables guard");
+        equal("mc.config.test:25580", config.address(), "config address formatting");
+    }
+
+    private static void configFallsBackToLegacyWhenAddressIsBlank() {
+        Map<String, String> legacy = new HashMap<>();
+        legacy.put(GuardConfig.HOST_PROPERTY, "legacy.example.com:25570");
+        legacy.put(GuardConfig.SERVER_NAME_PROPERTY, "旧服");
+
+        // The config file keeps its generated defaults; the launcher's
+        // explicit policy must still win because serverAddress is blank.
+        GuardConfig config = GuardConfig.fromConfig(
+                true,
+                "   ",
+                "初芽",
+                true,
+                false,
+                5,
+                false,
+                true,
+                legacy::get);
+
+        equal("legacy.example.com", config.serverHost(), "blank config address falls back to legacy host");
+        equal(25570, config.serverPort(), "legacy embedded port is preserved");
+        equal("旧服", config.serverName(), "legacy server name wins when address is blank");
+        check(config.enabled(), "legacy host still enables guard");
+        check(config.directConnectOnStartup(), "legacy host defaults still force startup join");
+        check(config.autoRetryOnDisconnect(), "legacy defaults still allow retry");
+        check(!config.allowMultiplayerScreen(), "legacy defaults still lock multiplayer");
+    }
+
+    private static void blankAddressUsesLegacyBehaviourSwitches() {
+        Map<String, String> legacy = new HashMap<>();
+        legacy.put(GuardConfig.HOST_PROPERTY, "legacy.example.com");
+        legacy.put(GuardConfig.PORT_PROPERTY, "25566");
+        legacy.put(GuardConfig.FORCE_CONNECT_PROPERTY, "false");
+        legacy.put(GuardConfig.AUTO_RECONNECT_PROPERTY, "false");
+        legacy.put(GuardConfig.EXIT_ON_PAUSE_PROPERTY, "false");
+        legacy.put(GuardConfig.ALLOW_MULTIPLAYER_SCREEN_PROPERTY, "true");
+        legacy.put(GuardConfig.RECONNECT_DELAY_PROPERTY, "17");
+        legacy.put(GuardConfig.SERVER_NAME_PROPERTY, "旧服");
+
+        // Every config value below contradicts the legacy policy.  With a
+        // blank serverAddress none of them may leak through.
+        GuardConfig config = GuardConfig.fromConfig(
+                true,
+                "",
+                "初芽",
+                true,
+                true,
+                3,
+                true,
+                false,
+                legacy::get);
+
+        equal("legacy.example.com", config.serverHost(), "legacy host wins");
+        equal(25566, config.serverPort(), "legacy port wins");
+        equal("旧服", config.serverName(), "legacy name wins");
+        equal(17, config.reconnectDelaySeconds(), "legacy delay wins");
+        check(!config.forceConnect(), "legacy forceConnect=false wins over config autoConnect");
+        check(!config.autoReconnect(), "legacy autoReconnect=false wins");
+        check(!config.exitOnPause(), "legacy exitOnPause=false wins");
+        check(config.allowMultiplayerScreen(), "legacy allowMultiplayerScreen=true wins");
+        check(!config.directConnectOnStartup(), "no startup join from legacy policy");
+        check(!config.autoRetryOnDisconnect(), "no retry from legacy policy");
+        check(!config.stopOnPause(), "no pause stop from legacy policy");
+        check(!config.blockMultiplayerScreen(), "multiplayer stays open from legacy policy");
+        check(!config.suppressConnectEscape(), "connect escape stays available");
+        check(!config.enabled(), "all-relaxed legacy policy keeps the guard inert");
+    }
+
+    private static void blankAddressWithoutLegacyHostStaysInert() {
+        Map<String, String> legacy = new HashMap<>();
+        legacy.put(GuardConfig.FORCE_CONNECT_PROPERTY, "true");
+        legacy.put(GuardConfig.AUTO_RECONNECT_PROPERTY, "true");
+
+        GuardConfig config = GuardConfig.fromConfig(
+                true,
+                "  ",
+                "初芽",
+                true,
+                true,
+                5,
+                true,
+                false,
+                legacy::get);
+
+        equal("", config.serverHost(), "no host without config address or legacy host");
+        check(!config.enabled(), "guard is inert without any host");
+        check(!config.directConnectOnStartup(), "no startup join without a host");
+    }
+
+    private static void configCanDisableGuardEvenWithLegacyHost() {
+        Map<String, String> legacy = new HashMap<>();
+        legacy.put(GuardConfig.HOST_PROPERTY, "legacy.example.com");
+
+        GuardConfig config = GuardConfig.fromConfig(
+                false,
+                "mc.config.test",
+                "配置服",
+                true,
+                true,
+                5,
+                true,
+                false,
+                legacy::get);
+
+        equal("", config.serverHost(), "disabled config clears host");
+        check(!config.enabled(), "disabled config is inert even with a legacy host");
+        check(!config.directConnectOnStartup(), "disabled config does not auto-join");
+        check(!config.autoRetryOnDisconnect(), "disabled config does not retry");
+        check(!config.blockMultiplayerScreen(), "disabled config does not block multiplayer");
+        check(!config.stopOnPause(), "disabled config does not stop on pause");
+        equal("配置服", config.serverName(), "disabled config still retains a readable name");
+    }
+
+    private static void configAddressParsingIsSharedWithLegacy() {
+        GuardConfig plain = GuardConfig.fromConfig(
+                true, "  config.example.com.  ", "初芽", true, true, 5, true, false, key -> null);
+        equal("config.example.com", plain.serverHost(), "config host is trimmed and de-dotted");
+        equal(25565, plain.serverPort(), "config host without port uses default port");
+        check(plain.enabled(), "plain config host enables guard");
+
+        GuardConfig ipv6 = GuardConfig.fromConfig(
+                true, "[2001:db8::1]:25590", "初芽", true, true, 5, true, false, key -> null);
+        equal("2001:db8::1", ipv6.serverHost(), "bracketed IPv6 config host");
+        equal(25590, ipv6.serverPort(), "bracketed IPv6 config port");
+        equal("[2001:db8::1]:25590", ipv6.address(), "IPv6 display formatting");
+
+        GuardConfig emptyPort = GuardConfig.fromConfig(
+                true, "empty-port.example.com:", "初芽", true, true, 5, true, false, key -> null);
+        equal("empty-port.example.com", emptyPort.serverHost(), "empty port suffix is removed");
+        equal(25565, emptyPort.serverPort(), "empty port suffix uses default port");
+    }
+
+    private static void configValuesAreClampedAndDefaulted() {
+        GuardConfig lowDelay = GuardConfig.fromConfig(
+                true, "mc.example.com", "   ", true, true, -12, true, false, key -> null);
+        equal(1, lowDelay.reconnectDelaySeconds(), "config delay floor");
+        equal("初芽", lowDelay.serverName(), "blank config name falls back");
+
+        GuardConfig highDelay = GuardConfig.fromConfig(
+                true, "mc.example.com", "初芽", true, true, 999, true, false, key -> null);
+        equal(120, highDelay.reconnectDelaySeconds(), "config delay ceiling");
+
+        GuardConfig noAutoConnect = GuardConfig.fromConfig(
+                true, "mc.example.com", "初芽", false, true, 5, false, true, key -> null);
+        check(!noAutoConnect.forceConnect(), "autoConnect=false disables startup join");
+        check(noAutoConnect.autoReconnect(), "retry remains independently enabled");
+        check(!noAutoConnect.directConnectOnStartup(), "no startup join when autoConnect=false");
+
+        GuardConfig fullyRelaxed = GuardConfig.fromConfig(
+                true, "mc.example.com", "初芽", false, false, 5, false, true, key -> null);
+        check(!fullyRelaxed.enabled(), "all relaxed policies make the guard inert");
     }
 
     private static void equal(Object expected, Object actual, String label) {

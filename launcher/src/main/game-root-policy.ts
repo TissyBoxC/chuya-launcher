@@ -10,10 +10,11 @@ function resolveComparable(
 }
 
 /**
- * A packaged launcher may only launch from the installer-managed user game
- * root or the bundled resources game root. Both paths are compared after
- * normalization so `.`/`..`, separators, trailing separators, and Windows
- * case differences cannot smuggle in an arbitrary directory.
+ * Identifies installer-managed roots for payload detection and repair. This is
+ * not a launch restriction: a user-selected .minecraft directory is allowed as
+ * long as it contains a versions directory. Paths are normalized so `.`/`..`,
+ * separators, trailing separators, and Windows case differences compare
+ * consistently.
  */
 export function isManagedGameRoot(
   candidate: string,

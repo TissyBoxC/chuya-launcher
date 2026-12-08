@@ -35,23 +35,20 @@ import {
   createBackend,
   type BackendProvider
 } from './backend'
-import {
-  verifyServerBundle,
-  verifyServerLaunchPlan
-} from './bundle-integrity'
 import { AppError, toErrorShape } from './errors'
 import {
   AuthlibDragError,
   parseAuthlibDragPayload,
   validateYggdrasilImport
 } from '../shared/authlib-drag'
-import { is64BitJavaArchitecture } from '../shared/java-arch'
 import { GameRunner } from './game-runner'
 import { isManagedGameRoot } from './game-root-policy'
-import { verifyCompanionGuard } from './guard-integrity'
 import {
   chooseBestJava,
+  isJavaUsableForVersion,
   probeJava,
+  resolveJavaForVersion,
+  requiredJavaMajorForVersion,
   scanJavaInstalls
 } from './java'
 import { buildLaunchPlan, type LaunchPlan } from './launch-plan'
@@ -78,7 +75,7 @@ import {
   getResourceRoot,
   getUserGameRoot,
   materializeBundledGame,
-  pathExists
+  pathIsDirectory
 } from './paths'
 import { enrichSessionProfile } from './profile'
 import { startYggdrasilConnectLogin } from './oauth-login'
@@ -94,7 +91,7 @@ import {
   assertSafeVersionId,
   sanitizeMemoryMb
 } from './validation'
-import { scanVersions } from './versions'
+import { reconcileVersionSelection, scanVersions } from './versions'
 
 app.setName('ChuyaLauncher')
 app.setAppUserModelId('com.chuya.launcher')
@@ -183,10 +180,6 @@ function clampMemory(value: number, remote: BootstrapData['launcher']): number {
 
 function sanitizeVersionId(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]/g, '_')
-}
-
-function isManagedGameRootForApp(candidate: string): boolean {
-  return isManagedGameRoot(candidate, getUserGameRoot(), getBundledGameRoot())
 }
 
 function isProfileRequiredError(error: AppError): boolean {
@@ -321,9 +314,11 @@ async function resolveGameRootDuringBootstrap(settings: LauncherSettings): Promi
   const configured = settings.gameRoot ? path.resolve(settings.gameRoot) : ''
   const bundledRoot = path.resolve(getBundledGameRoot())
   const userRoot = path.resolve(getUserGameRoot())
-  const bundledAvailable = await pathExists(path.join(bundledRoot, 'versions'))
+  const bundledAvailable = await pathIsDirectory(path.join(bundledRoot, 'versions'))
   const managedRoot = (candidate: string): boolean =>
     isManagedGameRoot(candidate, userRoot, bundledRoot)
+  const hasVersions = async (candidate: string): Promise<boolean> =>
+    Boolean(candidate) && (await pathIsDirectory(path.join(candidate, 'versions')))
 
   const copyBundled = async (): Promise<{
     gameRoot: string
@@ -355,49 +350,34 @@ async function resolveGameRootDuringBootstrap(settings: LauncherSettings): Promi
         return copied
       }
     }
-    if (await pathExists(path.join(userRoot, 'versions'))) {
+    if (await pathIsDirectory(path.join(userRoot, 'versions'))) {
       return { gameRoot: userRoot }
     }
     return null
   }
 
-  if (app.isPackaged) {
-    if (configured && !managedRoot(configured)) {
-      await logLine(
-        'bootstrap',
-        `Ignoring unmanaged packaged game root: ${configured}`
-      )
-    }
+  if (configured && (await hasVersions(configured))) {
+    return { gameRoot: configured }
+  }
 
+  if (configured) {
+    await logLine(
+      'bootstrap',
+      `Configured game root has no versions directory, ignoring: ${configured}`
+    )
+  }
+
+  if (app.isPackaged) {
     const managed = await materializeManagedUserRoot()
     if (managed) {
       return managed
     }
 
-    const detected = await detectGameRoot()
-    if (detected && managedRoot(path.resolve(detected))) {
-      const materialized = await materializeManagedUserRoot()
-      if (materialized) {
-        return materialized
-      }
-      return { gameRoot: path.resolve(detected) }
-    }
-
     return {
       gameRoot: '',
       warning:
-        '安装版只能使用安装包注入的游戏目录，但未能完成注入。请重新安装初芽启动器。'
+        '未找到可用的 .minecraft 游戏目录。请在设置中选择包含 versions 文件夹的目录，或重新安装初芽启动器以注入内置游戏资源。'
     }
-  }
-
-  if (configured && (await pathExists(path.join(configured, 'versions')))) {
-    if (managedRoot(configured) && bundledAvailable) {
-      const repaired = await copyBundled()
-      if (repaired) {
-        return repaired
-      }
-    }
-    return { gameRoot: configured }
   }
 
   const detected = await detectGameRoot()
@@ -422,13 +402,14 @@ async function resolveGameRootDuringBootstrap(settings: LauncherSettings): Promi
     }
   }
 
-  if (await pathExists(path.join(userRoot, 'versions'))) {
+  if (await pathIsDirectory(path.join(userRoot, 'versions'))) {
     return { gameRoot: userRoot }
   }
 
   return {
     gameRoot: '',
-    warning: '未找到 .minecraft。请在设置中选择整合包目录，或将整合包放入安装器的游戏资源目录。'
+    warning:
+      '未找到可用的 .minecraft 游戏目录。请在设置中选择包含 versions 文件夹的目录，或将整合包放入安装器的游戏资源目录。'
   }
 }
 
@@ -476,18 +457,18 @@ async function initializeApplication(): Promise<InitializeResult> {
       versions.find(
         (version) => version.folderName === bootstrap.launcher.defaultVersion && version.runnable
       ) ??
-      versions.find((version) => version.folderName === 'Clark' && version.runnable) ??
       versions.find((version) => version.runnable) ??
       versions[0]
 
+    const requiredJava = requiredJavaMajorForVersion(
+      preferredVersion,
+      bootstrap.launcher.recommendedJavaMajor
+    )
     const savedJava = javas.find((java) => java.path === settings.javaPath)
-    const savedJavaUsable =
-      savedJava &&
-      savedJava.major >= bootstrap.launcher.recommendedJavaMajor &&
-      (process.platform !== 'win32' || is64BitJavaArchitecture(savedJava.architecture))
+    const savedJavaUsable = savedJava && isJavaUsableForVersion(savedJava, requiredJava)
     const preferredJava = savedJavaUsable
       ? savedJava
-      : chooseBestJava(javas, bootstrap.launcher.recommendedJavaMajor)
+      : chooseBestJava(javas, requiredJava)
 
     const normalizedMemory = clampMemory(settings.memoryMb, bootstrap.launcher)
     const nextSettings: Partial<LauncherSettings> = {}
@@ -511,7 +492,9 @@ async function initializeApplication(): Promise<InitializeResult> {
       initializationWarnings.push('游戏目录中没有任何可识别的版本。')
     }
     if (javas.length === 0) {
-      initializationWarnings.push('未检测到 Java。请安装 Java 21 或在设置中手动选择。')
+      initializationWarnings.push(
+        `未检测到 Java。请安装 Java ${requiredJava} 或更高版本，或在设置中手动选择。`
+      )
     }
 
     let session: AuthSession | null = null
@@ -606,23 +589,15 @@ function handle<TArgs extends unknown[], TResult>(
 async function updateSettings(patch: LauncherSettingsPatch): Promise<LauncherSettings> {
   await initializeApplication()
   const sanitizedPatch: LauncherSettingsPatch = {}
+  let nextVersions = currentVersions
+  let gameRootChanged = false
 
   if (patch.gameRoot !== undefined) {
     const gameRoot = String(patch.gameRoot).trim()
     const resolvedGameRoot = gameRoot ? path.resolve(gameRoot) : ''
     if (
       resolvedGameRoot &&
-      app.isPackaged &&
-      !isManagedGameRootForApp(resolvedGameRoot)
-    ) {
-      throw new AppError(
-        'GAME_ROOT_UNMANAGED',
-        '服务器专用启动器只能使用安装包注入的游戏目录。'
-      )
-    }
-    if (
-      resolvedGameRoot &&
-      !(await pathExists(path.join(resolvedGameRoot, 'versions')))
+      !(await pathIsDirectory(path.join(resolvedGameRoot, 'versions')))
     ) {
       throw new AppError(
         'INVALID_GAME_DIRECTORY',
@@ -630,17 +605,53 @@ async function updateSettings(patch: LauncherSettingsPatch): Promise<LauncherSet
       )
     }
     sanitizedPatch.gameRoot = resolvedGameRoot
+    gameRootChanged = resolvedGameRoot !== currentSettings.gameRoot
+    if (gameRootChanged) {
+      nextVersions = resolvedGameRoot
+        ? await scanVersions(resolvedGameRoot)
+        : []
+    }
   }
 
   if (patch.versionId !== undefined) {
     const versionId = assertSafeVersionId(patch.versionId)
-    if (!currentVersions.some((version) => version.folderName === versionId)) {
+    if (!nextVersions.some((version) => version.folderName === versionId)) {
       throw new AppError(
         'VERSION_NOT_SELECTED',
         '只能选择当前扫描结果中的 Minecraft 版本。'
       )
     }
     sanitizedPatch.versionId = versionId
+  } else if (gameRootChanged) {
+    sanitizedPatch.versionId = reconcileVersionSelection(
+      nextVersions,
+      currentSettings.versionId
+    )
+  }
+
+  if (
+    sanitizedPatch.versionId &&
+    patch.javaPath === undefined &&
+    !currentJavas.some((java) => java.path === currentSettings.javaPath)
+  ) {
+    const targetVersion = nextVersions.find(
+      (version) => version.folderName === sanitizedPatch.versionId
+    )
+    if (targetVersion) {
+      const requiredJava = requiredJavaMajorForVersion(
+        targetVersion,
+        currentBootstrap.launcher.recommendedJavaMajor
+      )
+      const selectedJava = currentJavas.find(
+        (java) => java.path === currentSettings.javaPath
+      )
+      if (!selectedJava || !isJavaUsableForVersion(selectedJava, requiredJava)) {
+        const replacement = chooseBestJava(currentJavas, requiredJava)
+        if (replacement && isJavaUsableForVersion(replacement, requiredJava)) {
+          sanitizedPatch.javaPath = replacement.path
+        }
+      }
+    }
   }
 
   if (patch.javaPath !== undefined) {
@@ -663,18 +674,26 @@ async function updateSettings(patch: LauncherSettingsPatch): Promise<LauncherSet
 
   const next = await settingsStore.update(sanitizedPatch)
   currentSettings = next
+  if (gameRootChanged) {
+    currentVersions = nextVersions
+  }
   return next
 }
 
-async function chooseGameDirectory(): Promise<string | null> {
-  if (app.isPackaged) {
-    throw new AppError(
-      'GAME_ROOT_UNMANAGED',
-      '服务器专用启动器只能使用安装包注入的游戏目录。'
-    )
+function sameResolvedPath(left: string, right: string): boolean {
+  if (!left || !right) {
+    return false
   }
+  const resolvedLeft = path.resolve(left)
+  const resolvedRight = path.resolve(right)
+  return process.platform === 'win32'
+    ? resolvedLeft.toLowerCase() === resolvedRight.toLowerCase()
+    : resolvedLeft === resolvedRight
+}
+
+async function chooseGameDirectory(): Promise<string | null> {
   const options: Electron.OpenDialogOptions = {
-    title: '选择初芽整合包的 .minecraft 目录',
+    title: '选择 Minecraft 的 .minecraft 目录',
     properties: ['openDirectory'],
     defaultPath: currentSettings?.gameRoot || undefined
   }
@@ -685,7 +704,7 @@ async function chooseGameDirectory(): Promise<string | null> {
     return null
   }
   const selected = result.filePaths[0]
-  if (!(await pathExists(path.join(selected, 'versions')))) {
+  if (!(await pathIsDirectory(path.join(selected, 'versions')))) {
     throw new AppError(
       'INVALID_GAME_DIRECTORY',
       '所选目录不是有效的 .minecraft：其中缺少 versions 文件夹。'
@@ -712,6 +731,97 @@ async function chooseJavaExecutable(): Promise<string | null> {
   const selected = result.filePaths[0]
   const probed = await probeJava(selected)
   return probed.path
+}
+
+async function ensureLaunchJava(version: VersionInfo): Promise<JavaInstall> {
+  const requiredJava = requiredJavaMajorForVersion(
+    version,
+    currentBootstrap.launcher.recommendedJavaMajor
+  )
+  let configuredJava: JavaInstall | null = null
+
+  if (currentSettings.javaPath) {
+    try {
+      configuredJava = await probeJava(currentSettings.javaPath)
+    } catch (error) {
+      await logLine(
+        'launch',
+        `Unable to probe configured Java ${currentSettings.javaPath}: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
+  }
+
+  let decision = resolveJavaForVersion(
+    currentJavas,
+    configuredJava,
+    requiredJava
+  )
+  if (!decision.selected) {
+    try {
+      const rescanned = await scanJavaInstalls(currentSettings.javaPath || undefined)
+      if (rescanned.length > 0) {
+        currentJavas = rescanned
+        decision = resolveJavaForVersion(
+          currentJavas,
+          configuredJava,
+          requiredJava
+        )
+      }
+    } catch (error) {
+      await logLine(
+        'launch',
+        `Java rescan failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      )
+    }
+  }
+
+  if (decision.selected) {
+    const selectedJava = decision.selected
+    if (
+      selectedJava.path !== currentSettings.javaPath ||
+      !configuredJava
+    ) {
+      await logLine(
+        'launch',
+        `Auto-selected Java ${selectedJava.major} for ${version.folderName} (requires ${requiredJava}+): ${selectedJava.path}`
+      )
+      try {
+        currentSettings = await settingsStore.update({
+          javaPath: selectedJava.path
+        })
+      } catch (error) {
+        await logLine(
+          'launch',
+          `Unable to persist auto-selected Java: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        )
+      }
+    }
+    return selectedJava
+  }
+
+  if (decision.error === 'JAVA_NOT_FOUND') {
+    throw new AppError(
+      'JAVA_NOT_FOUND',
+      `未找到可用于版本 ${version.folderName} 的 Java，请在设置中选择 Java ${requiredJava} 或更高版本。`
+    )
+  }
+  if (decision.error === 'JAVA_TOO_OLD') {
+    const currentMajor = configuredJava?.major ?? 0
+    throw new AppError(
+      'JAVA_TOO_OLD',
+      `当前 Java ${currentMajor} 无法运行版本 ${version.folderName}（需要 Java ${requiredJava}+），请在设置中选择 Java ${requiredJava} 或更高版本。`
+    )
+  }
+  throw new AppError(
+    'JAVA_ARCH_UNSUPPORTED',
+    `当前 Java 为 ${configuredJava?.architecture || '未知架构'}（32 位），无法运行版本 ${version.folderName}。请选择 64 位 Java ${requiredJava} 或更高版本。`
+  )
 }
 
 async function openAuthBrowser(
@@ -834,15 +944,6 @@ async function handleLaunch(input: LaunchInput): Promise<{
   if (!currentSettings.gameRoot) {
     throw new AppError('GAME_ROOT_MISSING', '尚未配置 .minecraft 目录。')
   }
-  if (
-    app.isPackaged &&
-    !isManagedGameRootForApp(currentSettings.gameRoot)
-  ) {
-    throw new AppError(
-      'GAME_ROOT_UNMANAGED',
-      '服务器专用启动器只能使用安装包注入的游戏目录。'
-    )
-  }
 
   launchInProgress = true
   emitLaunchState({
@@ -886,29 +987,7 @@ async function handleLaunch(input: LaunchInput): Promise<{
       progress: 0.22
     })
 
-    if (!currentSettings.javaPath) {
-      throw new AppError('JAVA_NOT_FOUND', '请先在设置中选择 Java 21。')
-    }
-    const selectedJava = await probeJava(currentSettings.javaPath)
-    const recommendedJava = currentBootstrap.launcher.recommendedJavaMajor
-    if (process.platform === 'win32' && !is64BitJavaArchitecture(selectedJava.architecture)) {
-      throw new AppError(
-        'JAVA_ARCH_UNSUPPORTED',
-        `当前 Java 为 ${selectedJava.architecture || '未知架构'}（32 位），无法承载 4 GB 以上内存。请选择 64 位 Java ${recommendedJava}。`
-      )
-    }
-    if (selectedJava.major < recommendedJava) {
-      throw new AppError(
-        'JAVA_TOO_OLD',
-        `当前 Java ${selectedJava.major} 无法运行 Minecraft ${currentBootstrap.server.gameVersion}，请选择 Java ${recommendedJava}。`
-      )
-    }
-    if (selectedJava.major !== recommendedJava) {
-      await logLine(
-        'launch',
-        `Java major mismatch: selected=${selectedJava.major}, recommended=${recommendedJava}`
-      )
-    }
+    const selectedJava = await ensureLaunchJava(selectedVersion)
 
     const nativesDir = path.join(
       app.getPath('userData'),
@@ -923,14 +1002,16 @@ async function handleLaunch(input: LaunchInput): Promise<{
       javaPath: selectedJava.path,
       memoryMb,
       auth: refreshed.minecraft,
-      server: {
-        host: currentBootstrap.server.host,
-        port: currentBootstrap.server.port,
-        name: currentBootstrap.brand.serverName,
-        autoConnect: currentBootstrap.server.autoConnect,
-        forceExitOnEsc: currentBootstrap.server.forceExitOnEsc,
-        allowMultiplayerScreen: currentBootstrap.server.allowMultiplayerScreen
-      },
+      server: currentBootstrap.server.host
+        ? {
+            host: currentBootstrap.server.host,
+            port: currentBootstrap.server.port,
+            name: currentBootstrap.brand.serverName,
+            autoConnect: currentBootstrap.server.autoConnect,
+            forceExitOnEsc: currentBootstrap.server.forceExitOnEsc,
+            allowMultiplayerScreen: currentBootstrap.server.allowMultiplayerScreen
+          }
+        : null,
       authlibPath: getAuthlibInjectorPath(),
       yggdrasilBaseUrl: currentBootstrap.auth.yggdrasilBaseUrl,
       nativesDir,
@@ -948,26 +1029,11 @@ async function handleLaunch(input: LaunchInput): Promise<{
 
     emitLaunchState({
       phase: 'starting',
-      message: '正在进入初芽',
-      detail: currentBootstrap.server.autoConnect
-        ? '连接服务器，请稍候'
-        : '按服务器策略启动客户端',
+      message: '正在启动游戏',
+      detail: `正在生成 ${selectedVersion.folderName} 的启动参数`,
       progress: 0.62,
       plan: plan.summary
     })
-
-    const bundle = await verifyServerBundle(
-      currentSettings.gameRoot,
-      getResourceRoot()
-    )
-
-    await verifyCompanionGuard(
-      currentSettings.gameRoot,
-      getResourceRoot(),
-      requestedVersionId
-    )
-
-    verifyServerLaunchPlan(plan.summary, bundle.payload.clarkMods)
 
     const running = await gameRunner.start(plan, (code, signal) => {
       gameRunning = false
@@ -993,9 +1059,9 @@ async function handleLaunch(input: LaunchInput): Promise<{
     updateTrayMenu()
     emitLaunchState({
       phase: 'running',
-      message: '世界已就绪',
+      message: '游戏已启动',
       detail: currentBootstrap.server.autoConnect
-        ? '正在连接初芽服务器'
+        ? '守护模组将连接初芽服务器'
         : '客户端已启动',
       progress: 1,
       pid: running.pid,
@@ -1020,7 +1086,7 @@ async function handleLaunch(input: LaunchInput): Promise<{
     updateTrayMenu()
     emitLaunchState({
       phase: 'error',
-      message: '未能进入初芽',
+      message: '游戏未能启动',
       detail: error instanceof Error ? error.message : String(error)
     })
     throw error
@@ -1205,17 +1271,14 @@ function registerIpcHandlers(): void {
     if (!target) {
       return []
     }
-    if (app.isPackaged && !isManagedGameRootForApp(target)) {
-      throw new AppError(
-        'GAME_ROOT_UNMANAGED',
-        '服务器专用启动器只能使用安装包注入的游戏目录。'
-      )
-    }
-    if (!(await pathExists(path.join(target, 'versions')))) {
+    if (!(await pathIsDirectory(path.join(target, 'versions')))) {
       throw new AppError('INVALID_GAME_DIRECTORY', '目录中缺少 versions 文件夹。')
     }
-    currentVersions = await scanVersions(target)
-    return currentVersions
+    const versions = await scanVersions(target)
+    if (sameResolvedPath(target, currentSettings.gameRoot)) {
+      currentVersions = versions
+    }
+    return versions
   })
 
   handle(IPC.gameScanJava, async () => {

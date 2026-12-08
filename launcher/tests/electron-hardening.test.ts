@@ -25,36 +25,46 @@ describe('Electron navigation and CSP wiring', () => {
     expect(mainSource).not.toContain("url.startsWith('file:')")
   })
 
-  it('verifies the companion guard immediately before spawning Minecraft', () => {
-    const guardCall = mainSource.indexOf('await verifyCompanionGuard(')
-    const guardArguments = mainSource.slice(guardCall, guardCall + 260)
-    const gameStart = mainSource.indexOf('const running = await gameRunner.start(plan')
-    expect(guardCall).toBeGreaterThan(-1)
-    expect(guardArguments).toContain('currentSettings.gameRoot')
-    expect(guardArguments).toContain('getResourceRoot()')
-    expect(guardArguments).toContain('requestedVersionId')
-    expect(gameStart).toBeGreaterThan(guardCall)
+  it('does not gate launches on Clark-specific bundle, guard, or plan checks', () => {
+    expect(mainSource).not.toContain('verifyServerBundle')
+    expect(mainSource).not.toContain('verifyCompanionGuard')
+    expect(mainSource).not.toContain('verifyServerLaunchPlan')
+    expect(mainSource).not.toContain('clarkMods')
   })
 
-  it('verifies bundle, guard and NeoForge plan in order before spawning', () => {
-    const bundleCall = mainSource.indexOf('await verifyServerBundle(')
-    const guardCall = mainSource.indexOf('await verifyCompanionGuard(')
-    const planCall = mainSource.indexOf(
-      'verifyServerLaunchPlan(plan.summary, bundle.payload.clarkMods)'
+  it('prefers any configured game root that contains versions', () => {
+    expect(mainSource).not.toContain("'GAME_ROOT_UNMANAGED'")
+    expect(mainSource).not.toContain('isManagedGameRootForApp(')
+    expect(mainSource).toContain('const hasVersions = async (candidate: string)')
+    expect(mainSource).toContain('if (configured && (await hasVersions(configured)))')
+    expect(mainSource).toContain('return { gameRoot: configured }')
+    expect(mainSource).toContain('Configured game root has no versions directory')
+  })
+
+  it('rescans versions and reconciles the selected version when gameRoot changes', () => {
+    expect(mainSource).toContain('let nextVersions = currentVersions')
+    expect(mainSource).toContain(
+      'nextVersions = resolvedGameRoot'
     )
+    expect(mainSource).toContain(
+      'reconcileVersionSelection(\n      nextVersions,'
+    )
+    expect(mainSource).toContain('currentVersions = nextVersions')
+    expect(mainSource).toContain('sameResolvedPath(target, currentSettings.gameRoot)')
+  })
+
+  it('still requires a skin-site profile and authlib-injector before spawning', () => {
+    const profileCheck = mainSource.indexOf('assertSessionProfileUsable(refreshed)')
+    const authlibPlan = mainSource.indexOf('authlibPath: getAuthlibInjectorPath()')
     const gameStart = mainSource.indexOf(
       'const running = await gameRunner.start(plan'
     )
-    expect(bundleCall).toBeGreaterThan(-1)
-    expect(guardCall).toBeGreaterThan(bundleCall)
-    expect(planCall).toBeGreaterThan(guardCall)
-    expect(gameStart).toBeGreaterThan(planCall)
-  })
-
-  it('enforces managed game roots in packaged mode', () => {
-    expect(mainSource).toContain("'GAME_ROOT_UNMANAGED'")
-    expect(mainSource).toContain('isManagedGameRootForApp(')
-    expect(mainSource).toContain('isManagedGameRoot(')
+    expect(profileCheck).toBeGreaterThan(-1)
+    expect(authlibPlan).toBeGreaterThan(-1)
+    expect(gameStart).toBeGreaterThan(profileCheck)
+    expect(gameStart).toBeGreaterThan(authlibPlan)
+    expect(mainSource).toContain('AUTH_REQUIRED')
+    expect(mainSource).toContain('MC_PROFILE_REQUIRED')
   })
 
   it('guards both skin-site navigation and redirects through origin policy', () => {

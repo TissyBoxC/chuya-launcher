@@ -43,8 +43,6 @@ export function HomePage() {
       null,
     [settings?.versionId, versions]
   )
-  const serverVersion = bootstrap?.launcher.defaultVersion ?? 'Clark'
-  const isServerInstance = version?.folderName === serverVersion
   const selectedJava = javas.find((java) => java.path === settings?.javaPath) ?? javas[0] ?? null
   const announcements = bootstrap?.announcements ?? []
   const featured = announcements.find((item) => item.pinned) ?? announcements[0] ?? null
@@ -66,7 +64,6 @@ export function HomePage() {
     !settings?.gameRoot ||
     !settings?.javaPath ||
     !version?.runnable ||
-    !isServerInstance ||
     busy
 
   const copyAddress = async () => {
@@ -116,10 +113,16 @@ export function HomePage() {
           </h1>
           <p>{bootstrap?.brand.tagline ?? '让旧世界的根，穿过钢铁重新生长。'}</p>
           <div className="hero-copy__tags">
-            <span>{bootstrap?.server.gameVersion ?? '1.21.1'}</span>
-            <span>{bootstrap?.server.loaderVersion ?? 'NeoForge 21.1.268'}</span>
+            <span>{version?.mcVersion ?? '未选择版本'}</span>
+            <span>
+              {version?.loader ?? '加载器未知'}
+              {version?.loaderVersion ? ` ${version.loaderVersion}` : ''}
+            </span>
             <span>{version?.modCount ?? 0} MODS</span>
-            <span>WHITELIST · YGGDRASIL</span>
+            <span>
+              YGGDRASIL · JAVA{' '}
+              {version?.javaMajor || bootstrap?.launcher.recommendedJavaMajor || 21}
+            </span>
           </div>
         </div>
 
@@ -181,14 +184,14 @@ export function HomePage() {
               !hasProfile
                 ? '你的皮肤站账号还没有游戏角色，未创建角色前不能启动游戏。'
                 : bootstrap?.source === 'fallback'
-                ? '认证中心配置未加载，已拒绝启动'
-                : !version?.runnable
-                  ? version?.problem ?? '没有可启动的版本'
-                  : !isServerInstance
-                    ? `仅初芽服务器实例（${serverVersion}）可启动；其他版本不包含初芽进服守卫。`
-                  : !settings?.javaPath
-                    ? '请先选择 Java 21'
-                    : undefined
+                  ? '认证中心配置未加载，已拒绝启动'
+                  : !settings?.gameRoot
+                    ? '请先选择游戏目录'
+                    : !version?.runnable
+                      ? version?.problem ?? '没有可启动的版本'
+                      : !settings?.javaPath
+                        ? '请先选择 Java 运行环境'
+                        : undefined
             }
           >
             <span className="launch-button__glow" />
@@ -196,8 +199,8 @@ export function HomePage() {
               <Play size={17} fill="currentColor" />
             </span>
             <span className="launch-button__copy">
-              <strong>{busy ? '正在进入初芽' : '启动初芽'}</strong>
-              <em>LAUNCH / CONNECT</em>
+              <strong>{busy ? '正在启动游戏' : '启动游戏'}</strong>
+              <em>LAUNCH / GAME</em>
             </span>
             <ArrowUpRight size={18} />
           </button>

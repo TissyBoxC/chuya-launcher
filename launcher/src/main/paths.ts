@@ -37,6 +37,14 @@ export async function pathExists(target: string): Promise<boolean> {
   }
 }
 
+export async function pathIsDirectory(target: string): Promise<boolean> {
+  try {
+    return (await stat(target)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 export async function directoryHasEntries(target: string): Promise<boolean> {
   try {
     return (await readdir(target)).length > 0
@@ -51,13 +59,12 @@ export async function detectGameRoot(): Promise<string | null> {
     : process.env.CHUYA_MINECRAFT_PATH?.trim()
   const candidates = [
     envPath,
-    path.resolve(app.getAppPath(), '..', 'Clark', '.minecraft'),
     getUserGameRoot(),
     getBundledGameRoot()
   ].filter((value): value is string => Boolean(value))
 
   for (const candidate of candidates) {
-    if (await pathExists(path.join(candidate, 'versions'))) {
+    if (await pathIsDirectory(path.join(candidate, 'versions'))) {
       return path.resolve(candidate)
     }
   }
@@ -69,7 +76,7 @@ export async function materializeBundledGame(
   onProgress: (progress: BootstrapProgress) => void
 ): Promise<string | null> {
   const bundled = getBundledGameRoot()
-  if (!(await pathExists(path.join(bundled, 'versions')))) {
+  if (!(await pathIsDirectory(path.join(bundled, 'versions')))) {
     return null
   }
 

@@ -1,8 +1,16 @@
 # 初芽启动器构建、安装与维护
 
+> 历史文档：下文 Round8E 的 Clark 专用 payload / guard 校验和目录锁定说明已过时。
+> 当前启动器允许任意包含 `versions` 的 `.minecraft`，仍强制外置登录；请以 `README.md`
+> 和当前源码为准。
+>
+> 当前载荷 `chuyaguard-1.0.0.jar` 已更新为 60,398 bytes /
+> `E9A0706E6950FD1E7B29BCBB43D043EE97AF5508E6F166DF5A5601265A9150BF`；下文 guard 值为
+> Round8E 历史快照。
+
 本文面向维护者。玩家只需要运行当前内部验收安装器。
 
-## Round8E 当前交付（2026-12-03）
+## Round8E 历史交付（2026-12-03，已过时）
 
 - 最终内部验收包：
   `release/ChuyaLauncher-INTERNAL-ACCEPTANCE-ROUND8E-Setup-1.0.0.exe`
@@ -23,7 +31,7 @@
   `da47d313a7e8e20203bf4c653f5737b61538c418be8fc0fa5ff746659acc8c15`
 - payload digest SHA256：
   `0c67c7ba2bb0e7ff200b523484bd64caa1a117739b6b294a9f0b2f894fd4c07e`
-- guard：45,975 bytes /
+- guard（Round8E 历史值）：45,975 bytes /
   `38EBB30183B3EC7F689179A39F6624575E41C8DC6DB002E9D079F17CB16437A7`
 - Round8E 安装验收：101 checks / 0 failures，status=PASS。
 - 四次 CDP 登录面 PNG/JSON 均为本轮新写入证据并通过；二次启动
@@ -32,8 +40,9 @@
   `NOT FOR PRODUCTION`；`releaseChannel=internal-acceptance`、
   `productionReady=false`。不得直接分发给玩家。
 
-Round8E 在 Round8D 基础上关闭了独立审计的 GAME-ROOT-SWAP-GUARD-BYPASS P2，并保留
-Round8D / Round8C 已关闭项：
+Round8E 当时在 Round8D 基础上关闭了独立审计的 GAME-ROOT-SWAP-GUARD-BYPASS P2，并保留
+Round8D / Round8C 已关闭项。以下仅为历史记录；相关 Clark 专用闸门已在“任意版本启动”
+更新中删除：
 
 1. **托管游戏目录（Round8E 新增，GAME-ROOT-SWAP-GUARD-BYPASS P2）**：
    `isManagedGameRoot(candidate, userRoot, bundledRoot)` 先把候选路径解析为绝对路径；
@@ -76,7 +85,7 @@ Round8D / Round8C 已关闭项：
    所选版本不是服务器实例时禁用启动按钮并在 title 说明；appStore 扫描后优先选择
    `defaultVersion`（回退 `Clark`）。版本列表保留，但只有服务器整合包可启动。
 
-`handleLaunch()` 的最终顺序固定为：
+Round8E 当时的 `handleLaunch()` 顺序为：
 
 ```text
 buildLaunchPlan
@@ -86,8 +95,8 @@ buildLaunchPlan
   -> gameRunner.start(plan, ...)
 ```
 
-任一步失败都会在 `gameRunner.start()` 之前返回错误，不创建 Java 进程。该顺序已在
-最终安装器内提取的 `out/main/index.js` 中复核。
+当时任一步失败都会在 `gameRunner.start()` 之前返回错误，不创建 Java 进程。当前源码
+已删除这些校验，仅保留外置登录/authlib 与 payload-materializer 文件哈希校验。
 
 `CHUYA_CAPTURE_PATH` / `CHUYA_CAPTURE_DELAY` 保留为内部验收脚本依赖的取证钩子。
 这是已记录的 test-only hook，仅在构建方控制的安装验收环境中使用；按本轮要求不作为
@@ -321,11 +330,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\verify-install.p
 - payload marker v3 记录源元数据指纹与每个文件的 SHA-256 清单；目标目录中的非用户保护
   文件每次启动都会按内容哈希复核，同大小篡改可被检测并修复。代价是大载荷启动时会读取
   目标文件做完整性校验；发布包本身仍必须通过 `SHA256SUMS.txt` 校验。
-- 启动前 guard 校验是**启动器本地**的完整性闸门。它能阻止初始化后删除、替换或复制
-  `chuyaguard-*.jar` 后继续启动，但不能阻止玩家改用第三方启动器；真正的服务端强制仍需
-  白名单、插件或反作弊策略。
-- 托管 gameRoot 只在 packaged 模式强制；开发模式仍可用 `CHUYA_MINECRAFT_PATH` 指向
-  开发副本。该环境变量在安装包内不读取，普通玩家无法通过设置页切换目录。
+- 历史（Round8E，已移除）：启动前 guard 校验当时是**启动器本地**的完整性闸门。该闸门
+  会阻止任意版本启动，现已删除；payload 注入仍由 `payload-materializer` 按文件哈希校验。
+  第三方启动器绕过客户端仍需由服务端白名单、插件或反作弊策略强制。
+- 历史（Round8E）：托管 gameRoot 当时只在 packaged 模式强制。当前启动器允许任意包含
+  `versions` 目录的 `.minecraft`；`CHUYA_MINECRAFT_PATH` 仍只在开发模式读取。
 - 当前环境没有可用的初芽皮肤站、SMTP 邮箱验证环境与真实 Minecraft 服务器，因此真实
   Yggdrasil 登录、皮肤加载、注册邮件验证、自动直连、断线重连和游戏内 ESC 退出只能验证
   JAR/启动参数/安装流程，不能宣称已完成线上端到端验收。

@@ -25,12 +25,12 @@ const STEPS = [
   {
     phase: 'starting',
     label: '唤醒世界进程',
-    detail: '构建 NeoForge 启动参数'
+    detail: '构建 Minecraft 启动参数'
   },
   {
     phase: 'running',
-    label: '连接初芽服务器',
-    detail: '正在进入世界'
+    label: '启动游戏客户端',
+    detail: '游戏进程已启动'
   }
 ]
 
@@ -186,7 +186,7 @@ export function LaunchOverlay() {
 
           <div className="launch-overlay__footer">
             <span>初芽 · 根系网络</span>
-            <span>YGGDRASIL / NEOFORGE 21.1.268 / 1.21.1</span>
+            <span>YGGDRASIL / MULTI-VERSION / JAVA</span>
             <span>PLEASE KEEP THIS WINDOW OPEN</span>
           </div>
         </motion.div>

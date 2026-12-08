@@ -1,4 +1,18 @@
-# 初芽启动器 Round8E 审计关闭报告
+# 初芽启动器 Round8E 历史审计关闭报告（已过时）
+
+> 历史文档：本报告记录的 Clark 专用 payload / guard 强校验与安装版目录锁定已在
+> “任意版本启动”更新中移除。当前启动器允许选择任意包含 `versions` 的 `.minecraft`，
+> 仍强制皮肤站外置登录与游戏角色校验。Clark 专用 bundle/guard 启动闸门已删除；
+> payload 注入仍由 `payload-materializer` 按文件哈希校验。请以 `README.md` 和当前源码为准。
+
+> 当前状态（2026-12-08）：`GAME_ROOT_UNMANAGED`、`verifyServerBundle`、
+> `verifyCompanionGuard`、`verifyServerLaunchPlan`、`isServerInstance` /
+> `nonServerInstance` 均已从产品代码删除；`tests/bundle-integrity.test.ts` 与
+> `tests/guard-integrity.test.ts` 也已删除。下文所有“已关闭”结论均为 Round8E 历史快照。
+>
+> 当前载荷 `chuyaguard-1.0.0.jar` 为 60,398 bytes /
+> `E9A0706E6950FD1E7B29BCBB43D043EE97AF5508E6F166DF5A5601265A9150BF`，与
+> `resources/game/payload.json` 的 `guardSha256` 一致；下文 guard 值为历史快照。
 
 审计基线来自 `audit/launcher-closure/AUDIT_REPORT.md`（Round5 独立验收，19 项矩阵
 及 AUD-01～AUD-11）、`launcher/.packaging/round6-independent-audit/security-repro.log`
@@ -10,17 +24,17 @@ launcher_core 的成果。
 
 ## 1. 总结
 
-Round8E 已关闭独立审计在 Round8D 上新增指出的 GAME-ROOT-SWAP-GUARD-BYPASS P2：
+Round8E 当时关闭了独立审计在 Round8D 上新增指出的 GAME-ROOT-SWAP-GUARD-BYPASS P2：
 packaged 启动器现在只接受安装器管理的用户/安装包游戏目录，并在 spawn 前强校验 v3
 payload marker、Clark.json / Clark.jar、guard 哈希与 NeoForge 启动计划。Round8D 的
 版本绑定 P2、Round8C 的 guard 删除/替换 P2 与 packaged `ELECTRON_RENDERER_URL` P3
-继续保持关闭。最终源码/构建冻结、真实载荷构建、安装、四次启动和卸载均已重跑。
-当前结果：
+当时继续保持关闭。最终源码/构建冻结、真实载荷构建、安装、四次启动和卸载均已重跑。
+以下为 Round8E 历史结果，不代表 2026-12-08 当前工作树：
 
 - 源码：71 files / `b4e6a2a5284e3cae1e6e29f6661a58bd59dc51e19fdab6537d975e5e6c123257`
 - 构建输入：32 files / `60fe8628c388f035284b710a983e7532d1b5f24261e69c924b1b1491f2674c67`
 - payload：14,476 files / 2,183,990,225 bytes / 242 Clark mods
-- guard：45,975 bytes / `38EBB30183B3EC7F689179A39F6624575E41C8DC6DB002E9D079F17CB16437A7`
+- guard（Round8E 历史值）：45,975 bytes / `38EBB30183B3EC7F689179A39F6624575E41C8DC6DB002E9D079F17CB16437A7`
 - 安装器：1,995,624,004 bytes /
   `EF415BBB2FA6988F9DF63358672AAD3DFB9EE1F3CF79A474E0BBA70942B80FCB`
 - blockmap：2,037,475 bytes /
@@ -33,7 +47,11 @@ payload marker、Clark.json / Clark.jar、guard 哈希与 NeoForge 启动计划�
 - 显式 fail-closed：伪造根目录、同大小篡改 Clark.json/Clark.jar、Vanilla 计划均
   `SERVER_BUNDLE_INTEGRITY_FAILED`，spawnCalls=0
 
-## 2. Round8E 新增关闭项
+## 2. Round8E 历史新增关闭项（相关闸门已移除）
+
+> 下表仅记录 Round8E 当时状态。`GAME_ROOT_UNMANAGED`、`verifyServerBundle`、
+> `verifyCompanionGuard`、`verifyServerLaunchPlan` 及对应测试已从当前工作树删除，
+> 不再是当前启动行为。
 
 | 审计项 | 严重度 | 状态 | 证据 |
 | --- | --- | --- | --- |
@@ -43,7 +61,7 @@ payload marker、Clark.json / Clark.jar、guard 哈希与 NeoForge 启动计划�
 | RENDERER-ENV：packaged 仍读取 `ELECTRON_RENDERER_URL` | P3 | **CLOSED** | `rendererUrl = !app.isPackaged ? process.env.ELECTRON_RENDERER_URL : undefined`；`devServerUrl` 与 `loadURL` 共用该值；最终安装器内 `out/main/index.js` 独立提取复核 |
 | CAPTURE-HOOK：`CHUYA_CAPTURE_*` 在 packaged 仍生效 | P3（test-only） | **ACCEPTED / NOT P0-P1** | 保留给 `verify-install.ps1` 取证使用；已在构建/交付文档明确为 accepted test-only hook，不作为 P0/P1，玩家包不得主动设置 |
 
-### 2.1 游戏目录替换与 payload 完整性关闭细节
+### 2.1 历史：游戏目录替换与 payload 完整性关闭细节
 
 `src/main/game-root-policy.ts`：
 
@@ -83,7 +101,7 @@ buildLaunchPlan
 根目录检查，也会因缺少/不匹配 v3 marker 或 Clark 文件哈希失败；即使 bundle 通过，
 Vanilla 计划也会被启动计划校验拒绝。
 
-### 2.2 版本绑定关闭细节
+### 2.2 历史：版本绑定关闭细节
 
 `src/main/guard-integrity.ts` 的签名与逻辑：
 
@@ -168,13 +186,13 @@ mainWindow.loadURL(rendererUrl)
 | AUD-11 载荷 creator 绝对路径 | P3 | **CLOSED** | 41 XMP、0 命中；verify-payload 31 checks |
 | R7-01 缺 host 继承 loopback | P1 | **CLOSED** | `tests/backend.test.ts` fail-closed |
 | R7-02 UI 掩蔽后主进程连接 loopback | P1 | **CLOSED** | packaged 主进程独立拒绝 |
-| R7-03 quickPlaySingleplayer/Realms 未剥离 | P1 | **CLOSED** | 真实 Clark JSON 注入 9 种形态后仅剩授权 multiplayer |
+| R7-03 quickPlaySingleplayer/Realms 未剥离 | P1 | **CLOSED（历史）** | Round8E 时真实 Clark JSON 注入 9 种形态后仅剩授权 multiplayer；后续“任意版本启动”更新已改为剥离全部 `--quickPlay*`，不再追加任何 quickPlay 直连 |
 | R7-04 packaged 接受 loopback Yggdrasil | P1 | **CLOSED** | `tests/launch-plan.test.ts` packaged 拒绝 |
 | R7-05 IPv4-translated 私网绕过 | P2 | **CLOSED** | `::ffff:0:192.168.1.1` 等被拒绝 |
 | R7-06 反斜杠/单斜杠认证 URL 绕过 | P2 | **CLOSED** | `https:\127.0.0.1`、`https:/10.0.0.8`、`//10.0.0.8` 均拒绝 |
 | R7-07 extraJvmArgs 覆盖 `-Dchuya.*` | P2 | **CLOSED** | 过滤后仅保留受信任属性 |
 
-## 4. 关键关闭证据
+## 4. Round8E 历史关闭证据
 
 ### 4.1 四次启动与登录面
 

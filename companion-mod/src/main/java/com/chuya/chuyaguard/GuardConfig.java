@@ -4,10 +4,23 @@ import java.util.Locale;
 import java.util.function.Function;
 
 /**
- * Reads the launch-time contract supplied by the Chuya launcher.
+ * Resolved, immutable behaviour contract for the guard.
  *
- * <p>The mod is deliberately inert when no server host is supplied. This lets
- * the jar live in a normal modpack without changing a player's menus.</p>
+ * <p>Resolution order is deliberately explicit:</p>
+ *
+ * <ol>
+ *   <li>{@code enabled=false} in {@code chuyaguard-common.toml} wins and makes
+ *       the guard inert.</li>
+ *   <li>A non-blank {@code serverAddress} makes the config file authoritative
+ *       for the endpoint, name, delay and all four behaviour switches.</li>
+ *   <li>A blank {@code serverAddress} falls back to the legacy
+ *       {@code -Dchuya.*} properties <em>as a whole</em> - host, port, name,
+ *       delay and every behaviour switch.  The generated TOML defaults must
+ *       never override a launcher-supplied policy.</li>
+ * </ol>
+ *
+ * <p>If neither source supplies a host, {@link #enabled()} is false and the
+ * mod has no effect on menus or gameplay.</p>
  */
 public record GuardConfig(
         String serverHost,
@@ -28,7 +41,15 @@ public record GuardConfig(
     public static final String RECONNECT_DELAY_PROPERTY = "chuya.reconnectDelaySeconds";
     public static final String SERVER_NAME_PROPERTY = "chuya.serverName";
 
+    /**
+     * Loads the effective configuration.  Safe to call before configs are
+     * loaded during unit tests: it falls back to the legacy JVM properties.
+     */
     public static GuardConfig load() {
+        ChuyaGuardConfig.Snapshot snapshot = ChuyaGuardConfig.readIfLoaded();
+        if (snapshot != null) {
+            return fromConfig(snapshot, System::getProperty);
+        }
         return from(System::getProperty);
     }
 
@@ -56,6 +77,78 @@ public record GuardConfig(
                 allowMultiplayerScreen,
                 delay,
                 name);
+    }
+
+    /**
+     * Pure-Java overload used by the configuration tests and by
+     * {@link #load()}.  The config file's {@code autoConnect} maps to the
+     * existing {@code forceConnect} field.
+     *
+     * <p>The config file is all-or-nothing: a non-blank {@code serverAddress}
+     * makes every config value authoritative, while a blank address delegates
+     * entirely to {@link #from(Function)} so the launcher's
+     * {@code -Dchuya.*} policy is preserved verbatim.</p>
+     */
+    static GuardConfig fromConfig(
+            boolean enabled,
+            String serverAddress,
+            String serverName,
+            boolean autoConnect,
+            boolean autoReconnect,
+            int reconnectDelaySeconds,
+            boolean exitOnPause,
+            boolean allowMultiplayerScreen,
+            Function<String, String> legacyProperties) {
+        int delay = clamp(reconnectDelaySeconds, 1, 120);
+        String name = blankToDefault(serverName, "初芽");
+
+        if (!enabled) {
+            // Explicit opt-out: keep the values readable for diagnostics but
+            // clear the host so enabled() is false and no screen is touched.
+            return new GuardConfig(
+                    "",
+                    25565,
+                    autoReconnect,
+                    autoConnect,
+                    exitOnPause,
+                    allowMultiplayerScreen,
+                    delay,
+                    name);
+        }
+
+        String address = serverAddress == null ? "" : serverAddress.trim();
+        if (address.isEmpty()) {
+            // NeoForge writes the TOML on first launch, so this branch is the
+            // normal launcher path.  The generated defaults must not shadow
+            // the launcher's explicit policy; fall back completely.
+            return from(legacyProperties);
+        }
+
+        Endpoint endpoint = parseEndpoint(address, null);
+        return new GuardConfig(
+                endpoint.host(),
+                endpoint.port(),
+                autoReconnect,
+                autoConnect,
+                exitOnPause,
+                allowMultiplayerScreen,
+                delay,
+                name);
+    }
+
+    private static GuardConfig fromConfig(
+            ChuyaGuardConfig.Snapshot snapshot,
+            Function<String, String> legacyProperties) {
+        return fromConfig(
+                snapshot.enabled(),
+                snapshot.serverAddress(),
+                snapshot.serverName(),
+                snapshot.autoConnect(),
+                snapshot.autoReconnect(),
+                snapshot.reconnectDelaySeconds(),
+                snapshot.exitOnPause(),
+                snapshot.allowMultiplayerScreen(),
+                legacyProperties);
     }
 
     public boolean enabled() {
@@ -94,6 +187,14 @@ public record GuardConfig(
         return enabled() && exitOnPause;
     }
 
+    /** Host and port formatted for the reconnect screen. */
+    public String address() {
+        if (serverHost.indexOf(':') >= 0 && !serverHost.startsWith("[")) {
+            return "[" + serverHost + "]:" + serverPort;
+        }
+        return serverHost + ":" + serverPort;
+    }
+
     private static Endpoint parseEndpoint(String rawHost, String rawPort) {
         String host = rawHost == null ? "" : rawHost.trim();
         int port = clamp(parseInt(rawPort, 25565), 1, 65535);
@@ -115,6 +216,8 @@ public record GuardConfig(
                 int parsedPort = parseInt(suffix, -1);
                 if (parsedPort > 0) {
                     port = clamp(parsedPort, 1, 65535);
+                    host = host.substring(0, lastColon);
+                } else if (suffix.isEmpty()) {
                     host = host.substring(0, lastColon);
                 }
             }
@@ -166,4 +269,3 @@ public record GuardConfig(
 
     private record Endpoint(String host, int port) {}
 }
-

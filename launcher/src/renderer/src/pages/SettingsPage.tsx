@@ -76,8 +76,11 @@ export function SettingsPage() {
   const toast = useAppStore((state) => state.toast)
 
   const remote = bootstrap?.launcher
-  const serverVersion = bootstrap?.launcher.defaultVersion ?? 'Clark'
-  const isPackaged = Boolean(appInfo?.packaged)
+  const selectedVersion = versions.find(
+    (version) => version.folderName === settings?.versionId
+  )
+  const requiredJava =
+    selectedVersion?.javaMajor || remote?.recommendedJavaMajor || 21
   const minMemory = Math.max(1024, remote?.minMemoryMb ?? 2048)
   const maxMemory = Math.floor(
     Math.max(
@@ -161,7 +164,7 @@ export function SettingsPage() {
               </span>
               <div>
                 <strong>游戏版本</strong>
-                <p>仅管理员配置的初芽服务器实例可启动；其他版本只用于查看。</p>
+                <p>可选择当前 .minecraft 中任意完整版本；启动器不会下载或覆盖游戏资源。</p>
               </div>
             </div>
             <div className="settings-row__control settings-row__control--inline">
@@ -174,20 +177,17 @@ export function SettingsPage() {
                   onChange={(event) => void selectVersion(event.target.value)}
                 >
                   {versions.length === 0 && <option value="">未找到版本</option>}
-                  {versions.map((version) => {
-                    const nonServerInstance = version.folderName !== serverVersion
-                    return (
-                      <option
-                        key={version.folderName}
-                        value={version.folderName}
-                        disabled={!version.runnable || nonServerInstance}
-                      >
-                        {version.folderName} · {version.mcVersion} · {version.loader}
-                        {version.runnable ? '' : '（不完整）'}
-                        {nonServerInstance ? '（非初芽服务器实例）' : ''}
-                      </option>
-                    )
-                  })}
+                  {versions.map((version) => (
+                    <option
+                      key={version.folderName}
+                      value={version.folderName}
+                      disabled={!version.runnable}
+                    >
+                      {version.folderName} · {version.mcVersion} · {version.loader} · Java{' '}
+                      {version.javaMajor || remote?.recommendedJavaMajor || 8}
+                      {version.runnable ? '' : '（不完整）'}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -201,7 +201,7 @@ export function SettingsPage() {
               <div>
                 <strong>Java 运行环境</strong>
                 <p>
-                  当前整合包推荐 Java {remote?.recommendedJavaMajor ?? 21}，已自动扫描本机环境。
+                  当前版本需要 Java {requiredJava} 或更高版本，已自动扫描本机环境。
                 </p>
               </div>
             </div>
@@ -271,11 +271,7 @@ export function SettingsPage() {
               </span>
               <div>
                 <strong>.minecraft 目录</strong>
-                <p>
-                  {isPackaged
-                    ? '安装版已锁定到安装包注入的游戏目录，不能切换到其他位置。'
-                    : '启动器直接使用这个目录，不会下载或覆盖游戏资源。'}
-                </p>
+                <p>启动器直接使用这个目录，不会下载或覆盖游戏资源。</p>
               </div>
             </div>
             <div className="settings-row__control settings-row__control--path">
@@ -285,11 +281,10 @@ export function SettingsPage() {
               <button
                 className="secondary-button secondary-button--small"
                 type="button"
-                disabled={isPackaged}
-                title={isPackaged ? '安装版已锁定游戏目录' : '选择目录'}
+                title="选择目录"
                 onClick={() => void chooseGameDir()}
               >
-                {isPackaged ? '目录已锁定' : '选择目录'}
+                选择目录
               </button>
               <button className="icon-button" type="button" title="打开游戏目录" onClick={() => void openGameDir()}>
                 <ExternalLink size={15} />

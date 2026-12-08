@@ -502,13 +502,32 @@ describe('backend payload normalization', () => {
     expect(bootstrap.auth.oauthClientId).toBe('1')
   })
 
-  it('fails closed when a remote bootstrap has no valid server host', () => {
+  it('allows a remote bootstrap without a server and disables managed auto-connect', () => {
+    const bootstrap = normalizeBootstrap(
+      {
+        data: {
+          app: { name: '初芽' },
+          auth: { yggdrasilBaseUrl: 'https://skin.example.com/api/yggdrasil' }
+        }
+      },
+      'https://launcher.example.com'
+    )
+
+    expect(bootstrap.server.host).toBe('')
+    expect(bootstrap.server.displayAddress).toBe('')
+    expect(bootstrap.server.autoConnect).toBe(false)
+    expect(bootstrap.server.forceExitOnEsc).toBe(false)
+    expect(bootstrap.server.allowMultiplayerScreen).toBe(true)
+    expect(bootstrap.launcher.autoConnect).toBe(false)
+  })
+
+  it('fails closed when a remote bootstrap supplies a malformed server host', () => {
     expect(() =>
       normalizeBootstrap(
         {
           data: {
             app: { name: '初芽' },
-            server: {},
+            server: { host: 'not a host/path', port: 25565 },
             auth: { yggdrasilBaseUrl: 'https://skin.example.com/api/yggdrasil' }
           }
         },

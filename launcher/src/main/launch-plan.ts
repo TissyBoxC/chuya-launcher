@@ -35,7 +35,12 @@ export interface BuildLaunchPlanOptions {
   javaPath: string
   memoryMb: number
   auth: MinecraftCredentials
-  server: LaunchServerInfo
+  /**
+   * Optional legacy server hint.  The launcher can run any local Minecraft
+   * version without a managed server; when this is absent the companion mod's
+   * own config file remains the only source of a server address.
+   */
+  server?: LaunchServerInfo | null
   authlibPath: string
   yggdrasilBaseUrl: string
   nativesDir: string
@@ -164,7 +169,7 @@ function assertNoUnknownPlaceholders(
   }
 }
 
-function stripDirectConnectArgs(args: string[]): string[] {
+export function stripDirectConnectArgs(args: string[]): string[] {
   const result: string[] = []
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index] ?? ''
@@ -174,12 +179,15 @@ function stripDirectConnectArgs(args: string[]): string[] {
       argument.startsWith('--quickPlay')
     ) {
       const next = args[index + 1]
-      if (next && !next.startsWith('--')) {
+      if (!argument.includes('=') && next && !next.startsWith('--')) {
         index += 1
       }
       continue
     }
-    if (argument.startsWith('--server=') || argument.startsWith('--port=')) {
+    if (
+      argument.startsWith('--server=') ||
+      argument.startsWith('--port=')
+    ) {
       continue
     }
     result.push(argument)
@@ -193,7 +201,9 @@ export async function buildLaunchPlan(
   const warnings: string[] = []
   const memoryMb = assertLaunchMemoryMb(options.memoryMb)
   const versionId = assertSafeVersionId(options.versionId)
-  const server = assertServerEndpoint(options.server.host, options.server.port)
+  const server = options.server?.host?.trim()
+    ? assertServerEndpoint(options.server.host, options.server.port)
+    : null
   const packaged = options.packaged === true
   if (!/^https?:\/\//i.test(options.yggdrasilBaseUrl)) {
     throw new AppError(
@@ -228,7 +238,7 @@ export async function buildLaunchPlan(
       '生产环境外置登录地址不能指向回环、未指定或私网目标。'
     )
   }
-  if (packaged && isPrivateOrReservedHost(server.host)) {
+  if (packaged && server && isPrivateOrReservedHost(server.host)) {
     throw new AppError(
       'SERVER_ENDPOINT_UNSAFE',
       '生产环境服务器地址不能指向回环、未指定或私网目标。'
@@ -352,16 +362,22 @@ export async function buildLaunchPlan(
 
   const jvmArgs: string[] = buildMemoryArgs(memoryMb)
   jvmArgs.push(
-    `-Dchuya.serverHost=${server.host}`,
-    `-Dchuya.serverPort=${server.port}`,
-    `-Dchuya.serverName=${options.server.name}`,
-    `-Dchuya.forceConnect=${String(options.server.autoConnect)}`,
-    `-Dchuya.autoReconnect=${String(options.server.autoConnect)}`,
-    `-Dchuya.exitOnPause=${String(options.server.forceExitOnEsc)}`,
-    `-Dchuya.allowMultiplayerScreen=${String(options.server.allowMultiplayerScreen)}`,
     `-Dchuya.launcherVersion=${options.launcherVersion ?? '0.1.0'}`,
     `-javaagent:${options.authlibPath}=${options.yggdrasilBaseUrl.replace(/\/+$/, '')}`
   )
+  if (server) {
+    jvmArgs.push(
+      `-Dchuya.serverHost=${server.host}`,
+      `-Dchuya.serverPort=${server.port}`,
+      `-Dchuya.serverName=${options.server?.name ?? '初芽'}`,
+      `-Dchuya.forceConnect=${String(options.server?.autoConnect ?? false)}`,
+      `-Dchuya.autoReconnect=${String(options.server?.autoConnect ?? false)}`,
+      `-Dchuya.exitOnPause=${String(options.server?.forceExitOnEsc ?? false)}`,
+      `-Dchuya.allowMultiplayerScreen=${String(
+        options.server?.allowMultiplayerScreen ?? true
+      )}`
+    )
+  }
 
   const rawJvm = resolved.merged.jvmArguments
     .flatMap((entry) => resolveArgumentEntry(entry, features))
@@ -426,27 +442,7 @@ export async function buildLaunchPlan(
   }
 
   const sanitizedGameArgs = stripDirectConnectArgs(gameArgs)
-  const directConnectAddress = server.host.includes(':')
-    ? `[${server.host}]:${server.port}`
-    : `${server.host}:${server.port}`
-  if (options.server.autoConnect) {
-    sanitizedGameArgs.push(
-      '--quickPlayMultiplayer',
-      directConnectAddress
-    )
-  }
   gameArgs.splice(0, gameArgs.length, ...sanitizedGameArgs)
-
-  if (options.server.autoConnect && gameArgs.includes('--quickPlayMultiplayer')) {
-    const quickPlayIndex = gameArgs.indexOf('--quickPlayMultiplayer')
-    const endpoint = gameArgs[quickPlayIndex + 1]
-    if (endpoint !== directConnectAddress) {
-      throw new AppError(
-        'SERVER_ENDPOINT_MISMATCH',
-        '直连参数与后台配置不一致，已拒绝启动。'
-      )
-    }
-  }
 
   if (options.extraJvmArgs?.length) {
     jvmArgs.push(

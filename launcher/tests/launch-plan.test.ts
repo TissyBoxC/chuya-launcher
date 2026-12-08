@@ -18,7 +18,9 @@ vi.mock('electron', () => ({
   }
 }))
 
-const { buildLaunchPlan } = await import('../src/main/launch-plan')
+const { buildLaunchPlan, stripDirectConnectArgs } = await import(
+  '../src/main/launch-plan'
+)
 
 const temporaryDirectories: string[] = []
 
@@ -37,7 +39,7 @@ afterEach(async () => {
 })
 
 describe('launch plan native handling', () => {
-  it('extracts LWJGL natives, keeps them off the classpath, and passes the library path', async () => {
+  it('extracts natives, strips direct-connect CLI args, and passes guard config to the mod', async () => {
     const root = await temporaryDirectory()
     const gameRoot = path.join(root, '.minecraft')
     const versionDir = path.join(gameRoot, 'versions', 'Test')
@@ -169,9 +171,10 @@ describe('launch plan native handling', () => {
       false
     )
     expect(plan.args).toContain(`-Djava.library.path=${nativesDir}`)
-    expect(plan.args).toContain('--quickPlayMultiplayer')
-    expect(plan.args).toContain('mc.chuya.example:25565')
+    expect(plan.args).not.toContain('--quickPlayMultiplayer')
+    expect(plan.args).not.toContain('mc.chuya.example:25565')
     expect(plan.args).not.toContain('--quickPlaySingleplayer')
+    expect(plan.args).not.toContain('world')
     expect(plan.args).not.toContain('--quickPlayRealms=realm-id')
     expect(plan.args).not.toContain('--quickPlayMultiplayer=evil.example:25565')
     expect(plan.args).not.toContain('--port')
@@ -181,6 +184,9 @@ describe('launch plan native handling', () => {
     expect(plan.args).toContain('-Dchuya.autoReconnect=true')
     expect(plan.args).toContain('-Dchuya.exitOnPause=true')
     expect(plan.args).toContain('-Dchuya.allowMultiplayerScreen=false')
+    expect(plan.args.join('\n')).toContain(
+      `-javaagent:${authlibPath}=https://skin.example.com/api/yggdrasil`
+    )
     expect(plan.args).not.toContain('-Dchuya.autoReconnect=false')
     expect(plan.args).not.toContain('-Dchuya.allowMultiplayerScreen=true')
     expect(plan.commandPreview).not.toContain('super-secret-token')
@@ -262,6 +268,35 @@ describe('launch plan native handling', () => {
       '-Dchuya.serverHost=mc.chuya.example'
     )
     expect(protectedExtraArgs.args).toContain('-Dchuya.forceConnect=true')
+
+    const standalone = await buildLaunchPlan({
+      gameRoot,
+      versionId: 'Test',
+      javaPath,
+      memoryMb: 4096,
+      auth: {
+        accessToken: 'super-secret-token',
+        clientToken: 'client-token',
+        uuid: '0123456789abcdef0123456789abcdef',
+        username: 'Aster',
+        userType: 'mojang'
+      },
+      server: null,
+      authlibPath,
+      yggdrasilBaseUrl: 'https://skin.example.com/api/yggdrasil',
+      nativesDir,
+      launcherVersion: '0.1.0'
+    })
+    expect(
+      standalone.args.some((argument) => argument.startsWith('-Dchuya.serverHost='))
+    ).toBe(false)
+    expect(standalone.args).not.toContain('--quickPlaySingleplayer')
+    expect(standalone.args).not.toContain('world')
+    expect(standalone.args).not.toContain('--quickPlayRealms=realm-id')
+    expect(standalone.args).not.toContain('--quickPlayMultiplayer=evil.example:25565')
+    expect(standalone.args.join('\n')).toContain(
+      `-javaagent:${authlibPath}=https://skin.example.com/api/yggdrasil`
+    )
 
     const developmentLoopback = await buildLaunchPlan({
       gameRoot,
@@ -349,6 +384,27 @@ describe('launch plan native handling', () => {
         packaged: true
       })
     ).rejects.toMatchObject({ code: 'SERVER_ENDPOINT_UNSAFE' })
+  })
+
+  it('strips every quickPlay variant, including separate and = values', () => {
+    expect(
+      stripDirectConnectArgs([
+        '--username',
+        'Aster',
+        '--quickPlaySingleplayer',
+        'world',
+        '--quickPlayRealms=realm-id',
+        'keep-after-equals',
+        '--quickPlayMultiplayer=evil.example:25565',
+        '--quickPlayLegacy',
+        'legacy-value',
+        '--server',
+        'evil.example',
+        '--port=25565',
+        '--version',
+        'Test'
+      ])
+    ).toEqual(['--username', 'Aster', 'keep-after-equals', '--version', 'Test'])
   })
 
   it('rejects non-finite memory, path traversal, and invalid server ports', async () => {

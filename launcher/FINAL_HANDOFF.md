@@ -1,4 +1,18 @@
-# 初芽启动器 Round8E 最终交付报告
+# 初芽启动器 Round8E 历史交付报告（已过时）
+
+> 历史文档：本报告中的 Clark 专用 payload / guard 强校验与安装版目录锁定已被
+> “任意版本启动”更新移除。当前启动器不再运行 Clark 专用 bundle/guard 启动闸门；
+> payload 注入仍由 `payload-materializer` 按文件哈希校验，外置登录与 authlib 校验保留。
+> 当前行为请以 `README.md` 和当前源码为准。
+
+> 当前状态（2026-12-08）：任意包含 `versions` 目录的 `.minecraft` 均可启动；启动前只
+> 校验外置登录会话/角色、authlib-injector、Java、版本文件与原生库解压结果。下述
+> `verifyServerBundle` / `verifyCompanionGuard` / `verifyServerLaunchPlan` 及
+> `GAME_ROOT_UNMANAGED` 均为 Round8E 历史实现，已从当前源码删除。
+>
+> 当前载荷 `chuyaguard-1.0.0.jar` 已更新为 60,398 bytes /
+> `E9A0706E6950FD1E7B29BCBB43D043EE97AF5508E6F166DF5A5601265A9150BF`，
+> 与 `resources/game/payload.json` 的 `guardSha256` 一致；下表 guard 值为 Round8E 历史值。
 
 > 状态：`internal-acceptance` / `productionReady=false`。本报告证明本机可复现的
 > Round8E 内部验收结果，不等同于生产上线验收。当前包使用占位后端域名且未做代码签名，
@@ -6,7 +20,7 @@
 
 ## 1. 最终结论
 
-Round8E 已完成托管游戏目录、启动前 payload 完整性、版本绑定 companion guard 与
+Round8E 当时完成了托管游戏目录、启动前 payload 完整性、版本绑定 companion guard 与
 NeoForge 启动计划四层校验，并用最终源码/构建冻结重新构建、安装和验收。Round8E 关闭了
 独立审计在 Round8D 上发现的 GAME-ROOT-SWAP-GUARD-BYPASS P2：
 
@@ -18,7 +32,7 @@ NeoForge 启动计划四层校验，并用最终源码/构建冻结重新构建�
 | 载荷 fileset | `da47d313a7e8e20203bf4c653f5737b61538c418be8fc0fa5ff746659acc8c15` |
 | 载荷 digest | `0c67c7ba2bb0e7ff200b523484bd64caa1a117739b6b294a9f0b2f894fd4c07e` |
 | payload marker | `56cdf9ad753965ec099bcad9a3b459b064d71758165759ac62bd678b24cc0e29` |
-| companion guard | 45,975 bytes / `38EBB30183B3EC7F689179A39F6624575E41C8DC6DB002E9D079F17CB16437A7` |
+| companion guard（Round8E 历史值） | 45,975 bytes / `38EBB30183B3EC7F689179A39F6624575E41C8DC6DB002E9D079F17CB16437A7` |
 | 安装器 | `release/ChuyaLauncher-INTERNAL-ACCEPTANCE-ROUND8E-Setup-1.0.0.exe` |
 | 安装器大小 | 1,995,624,004 bytes |
 | 安装器 SHA256 | `EF415BBB2FA6988F9DF63358672AAD3DFB9EE1F3CF79A474E0BBA70942B80FCB` |
@@ -38,7 +52,7 @@ NeoForge 启动计划四层校验，并用最终源码/构建冻结重新构建�
 安装器哈希；`SHA256SUMS.txt`、`release-report.json` 和 `install-verification.json`
 三者的安装器哈希/大小一致。
 
-## 2. Round8E 修复
+## 2. Round8E 历史修复（相关闸门已移除）
 
 ### 2.1 P2：GAME-ROOT-SWAP-GUARD-BYPASS
 
@@ -210,17 +224,21 @@ packaged preload。最终安装器内提取的 `out/main/index.js` 已复核包�
 ### 3.4 启动动画与强制进服
 
 - `SplashScreen` 与四阶段 `LaunchOverlay` 保留。
-- `autoConnect=true` 时下发 `--quickPlayMultiplayer <host>:<port>`。
+- `autoConnect=true` 时通过 `-Dchuya.forceConnect`、`-Dchuya.autoReconnect`
+  交给 companion mod 发起直连；启动器不再注入 `--quickPlayMultiplayer`。
 - 同时下发 `-Dchuya.forceConnect`、`-Dchuya.autoReconnect`、
   `-Dchuya.exitOnPause`、`-Dchuya.allowMultiplayerScreen`。
-- 版本 JSON 中的全部 `--quickPlay*`（含 `=`）、`--server`/`--server=` 先被剥离，
-  再仅追加后台授权直连；`-Dchuya.*` 不会被额外 JVM 参数覆盖。
+- 版本 JSON 中的全部 `--quickPlay*`（含 `=`）、`--server`/`--server=` 先被剥离；
+  启动器不再追加任何 quickPlay 直连参数，只下发后台授权的 `-Dchuya.*`，
+  且这些属性不会被额外 JVM 参数覆盖。
 - companion guard 移除 ConnectScreen 取消按钮、拦截暂停 ESC、断线重连并锁定多人菜单。
 - 游戏进程退出后主进程自动重新显示启动器窗口。
-- 启动前 guard 校验同时绑定版本：只有 Clark 服务器实例可以通过
-  `verifyCompanionGuard(gameRoot, resourceRoot, versionId)`。选择 `1.21.1` 或
-  `neoforge-21.1.268` 会在 spawn 前以 `GUARD_INTEGRITY_FAILED` 失败。
-- 该本地完整性闸门仍不能阻止玩家改用第三方启动器；真正的“无法绕过”仍需服务端强制。
+- 历史（Round8E，已移除）：当时只有 Clark 服务器实例可以通过
+  `verifyCompanionGuard(gameRoot, resourceRoot, versionId)`，选择 `1.21.1` 或
+  `neoforge-21.1.268` 会在 spawn 前以 `GUARD_INTEGRITY_FAILED` 失败。该闸门会阻碍
+  任意版本启动，现已删除。
+- 当前仍强制外置登录与 authlib 注入；payload 注入由 `payload-materializer` 做文件
+  哈希校验，不再以 Clark 专用 bundle/guard 校验阻塞启动。
 
 ### 3.5 初芽品牌与后端
 
@@ -399,9 +417,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\verify-install.p
 - 正式构建必须替换为真实 HTTPS 后端域名，重新冻结、重新构建、重新执行
   `verify-install.ps1`；不得直接改名或复用当前安装包。
 - 真实皮肤站账号、SMTP 邮箱验证、真实服务器和游戏内强制连接需要外部环境完成最终 E2E。
-- packaged 启动前校验现在同时绑定托管游戏目录、v3 payload marker、Clark 文件哈希、
-  所选版本、guard 与 NeoForge 启动计划：伪造/非管理 gameRoot、同大小篡改
-  Clark.json/Clark.jar、删除/替换 guard、Vanilla 计划都会在 spawn 前失败。
+- 历史（Round8E，已移除）：当时 packaged 启动前校验绑定托管游戏目录、v3 payload
+  marker、Clark 文件哈希、所选版本、guard 与 NeoForge 启动计划。该 Clark 专用闸门
+  已删除；当前仅保留外置登录/authlib 校验和 payload-materializer 的文件哈希校验。
   第三方启动器绕过仍需在服务端另行强制。
 - 已知非阻断 P3：
   - 启动器/后端不做 DNS 解析级私网固定（如 `127.0.0.1.nip.io` 可解析到回环）；

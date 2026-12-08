@@ -406,7 +406,7 @@ export function LoginPage() {
                 ))}
               </div>
               <p className="profile-choice-note">
-                选择后，启动器会用该角色 UUID 注入外置登录，并在游戏内自动进入初芽服务器。
+                选择后，启动器会用该角色 UUID 注入外置登录；集成守护模组的版本会自动进入初芽服务器。
               </p>
             </motion.div>
           </div>

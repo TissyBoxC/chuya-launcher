@@ -154,7 +154,7 @@ function fallbackBootstrap(backendUrl: string, warning?: string): BootstrapData 
         process.env.CHUYA_OAUTH_CLIENT_ID?.trim() || CHUYA_OAUTH_CLIENT_ID
     },
     launcher: {
-      defaultVersion: process.env.CHUYA_DEFAULT_VERSION ?? 'Clark',
+      defaultVersion: process.env.CHUYA_DEFAULT_VERSION ?? '',
       gameVersion: '1.21.1',
       recommendedJavaMajor: 21,
       minMemoryMb: 2048,
@@ -181,14 +181,25 @@ function fallbackBootstrap(backendUrl: string, warning?: string): BootstrapData 
   }
 }
 
-function assertRemoteServerHost(host: string, packaged: boolean): void {
-  if (!host) {
+function assertRemoteServerHost(
+  rawHost: string,
+  normalizedHost: string,
+  packaged: boolean
+): void {
+  // A missing server block is valid for a general-purpose launcher: users may
+  // launch any local version without using the companion mod.  A non-empty but
+  // malformed address is still rejected so a typo cannot silently disable the
+  // managed auto-connect policy.
+  if (!rawHost) {
+    return
+  }
+  if (!normalizedHost) {
     throw new AppError(
       'BOOTSTRAP_SERVER_INVALID',
-      '远端配置缺少有效的服务器地址，已拒绝自动连接。'
+      '远端配置的服务器地址无效，已拒绝自动连接。'
     )
   }
-  if (packaged && isPrivateOrReservedHost(host)) {
+  if (packaged && isPrivateOrReservedHost(normalizedHost)) {
     throw new AppError(
       'BOOTSTRAP_SERVER_INVALID',
       '远端配置的服务器地址指向回环、未指定或私网目标，已拒绝启动。'
@@ -266,19 +277,23 @@ export function normalizeBootstrap(
   const auth = objectAt(root.auth)
   const game = objectAt(root.game)
   const fallback = fallbackBootstrap(backendUrl)
-  const host = normalizeServerHost(server.host, '')
+  const rawHost = stringAt(server.host, '').trim()
+  const host = normalizeServerHost(rawHost, '')
   const packaged = options.packaged === true
-  assertRemoteServerHost(host, packaged)
+  assertRemoteServerHost(rawHost, host, packaged)
+  const hasServer = Boolean(host)
   const port = normalizeServerPort(server.port, fallback.server.port)
-  const autoConnect = boolAt(server.autoConnect, fallback.server.autoConnect)
-  const forceExitOnEsc = boolAt(
-    server.forceExitOnEsc,
-    fallback.server.forceExitOnEsc
-  )
-  const allowMultiplayerScreen = boolAt(
-    server.allowMultiplayerScreen,
-    fallback.server.allowMultiplayerScreen
-  )
+  const autoConnect =
+    hasServer && boolAt(server.autoConnect, fallback.server.autoConnect)
+  const forceExitOnEsc =
+    hasServer &&
+    boolAt(server.forceExitOnEsc, fallback.server.forceExitOnEsc)
+  const allowMultiplayerScreen = hasServer
+    ? boolAt(
+        server.allowMultiplayerScreen,
+        fallback.server.allowMultiplayerScreen
+      )
+    : true
   const loaderVersion = stringAt(appConfig.loaderVersion, 'NeoForge 21.1.268')
   const gameVersion = stringAt(appConfig.gameVersion, fallback.server.gameVersion)
   const skinSiteUrl = normalizeUrl(stringAt(auth.skinSiteUrl, ''))
@@ -357,7 +372,9 @@ export function normalizeBootstrap(
     server: {
       host,
       port,
-      displayAddress: stringAt(server.address, formatServerAddress(host, port)),
+      displayAddress: hasServer
+        ? stringAt(server.address, formatServerAddress(host, port))
+        : '',
       gameVersion,
       loader: parseLoader(loaderVersion),
       loaderVersion,

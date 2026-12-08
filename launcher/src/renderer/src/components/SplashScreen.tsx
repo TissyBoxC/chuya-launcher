@@ -91,7 +91,7 @@ export function SplashScreen({ message, appVersion, progress }: SplashScreenProp
           <span>v{appVersion}</span>
           <span className="splash__meta-mark">
             <LogoMark size={15} glow={false} />
-            1.21.1 · NEOFORGE
+            MULTI-VERSION · YGGDRASIL
           </span>
         </div>
       </div>

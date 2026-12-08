@@ -2,9 +2,10 @@ import { execFile } from 'node:child_process'
 import { access, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import type { JavaInstall } from '../shared/types'
+import type { JavaInstall, VersionInfo } from '../shared/types'
 import { is64BitJavaArchitecture } from '../shared/java-arch'
 import { logLine } from './logger'
+import { inferJavaMajorForMcVersion } from './versions'
 
 const execFileAsync = promisify(execFile)
 
@@ -220,7 +221,7 @@ export async function scanJavaInstalls(selectedPath?: string): Promise<JavaInsta
   })
 }
 
-export function chooseBestJava(installs: JavaInstall[], recommendedMajor: number): JavaInstall | null {
+export function chooseBestJava(installs: JavaInstall[], requiredMajor: number): JavaInstall | null {
   if (installs.length === 0) {
     return null
   }
@@ -228,10 +229,96 @@ export function chooseBestJava(installs: JavaInstall[], recommendedMajor: number
     is64BitJavaArchitecture(install.architecture)
   )
   const candidates = sixtyFourBit.length > 0 ? sixtyFourBit : installs
+  const exact = candidates.find((install) => install.major === requiredMajor)
+  if (exact) {
+    return exact
+  }
+  const newer = candidates
+    .filter((install) => install.major > requiredMajor)
+    .sort((a, b) => {
+      if (a.major !== b.major) return a.major - b.major
+      return a.version.localeCompare(b.version, undefined, { numeric: true })
+    })
+  return newer[0] ?? candidates[0] ?? null
+}
+
+export function requiredJavaMajorForVersion(
+  version: VersionInfo | null | undefined,
+  recommendedMajor: number
+): number {
+  if (version && version.javaMajor > 0) {
+    return version.javaMajor
+  }
+  const inferred =
+    (version && inferJavaMajorForMcVersion(version.mcVersion)) || 0
+  if (inferred > 0) {
+    return inferred
+  }
+  return recommendedMajor > 0 ? recommendedMajor : 8
+}
+
+export type JavaSelectionErrorCode =
+  | 'JAVA_NOT_FOUND'
+  | 'JAVA_TOO_OLD'
+  | 'JAVA_ARCH_UNSUPPORTED'
+
+export interface JavaSelection {
+  selected: JavaInstall | null
+  replacement: JavaInstall | null
+  error: JavaSelectionErrorCode | null
+}
+
+export function resolveJavaForVersion(
+  installs: JavaInstall[],
+  configured: JavaInstall | null,
+  requiredMajor: number,
+  platform: NodeJS.Platform = process.platform
+): JavaSelection {
+  if (
+    configured &&
+    isJavaUsableForVersion(configured, requiredMajor, platform)
+  ) {
+    return { selected: configured, replacement: null, error: null }
+  }
+
+  const replacement = chooseBestJava(installs, requiredMajor)
+  if (
+    replacement &&
+    isJavaUsableForVersion(replacement, requiredMajor, platform)
+  ) {
+    return { selected: replacement, replacement, error: null }
+  }
+
+  if (configured) {
+    if (configured.major < requiredMajor) {
+      return { selected: null, replacement: null, error: 'JAVA_TOO_OLD' }
+    }
+    return {
+      selected: null,
+      replacement: null,
+      error: 'JAVA_ARCH_UNSUPPORTED'
+    }
+  }
+
+  if (replacement && replacement.major >= requiredMajor) {
+    return {
+      selected: null,
+      replacement: null,
+      error: 'JAVA_ARCH_UNSUPPORTED'
+    }
+  }
+
+  return { selected: null, replacement: null, error: 'JAVA_NOT_FOUND' }
+}
+
+export function isJavaUsableForVersion(
+  java: JavaInstall,
+  requiredMajor: number,
+  platform: NodeJS.Platform = process.platform
+): boolean {
   return (
-    candidates.find((install) => install.major === recommendedMajor) ??
-    candidates.find((install) => install.major > recommendedMajor) ??
-    candidates[0] ??
-    null
+    java.major >= requiredMajor &&
+    (platform !== 'win32' ||
+      is64BitJavaArchitecture(java.architecture))
   )
 }

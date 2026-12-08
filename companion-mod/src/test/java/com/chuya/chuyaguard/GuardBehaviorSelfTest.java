@@ -39,6 +39,10 @@ public final class GuardBehaviorSelfTest {
         forceConnectIsIndependentFromRetry();
         connectScreenHardening();
         noHostIsInert();
+        disconnectFailureReasonsAreClassified();
+        manualRetryButtonExistsWhenAutoRetryDisabled();
+        initialScreenUsesConnectNowLabelAndFitsCompactLayout();
+        disconnectReasonExtractionSkipsNarrationTitle();
         return checks;
     }
 
@@ -227,6 +231,15 @@ public final class GuardBehaviorSelfTest {
         check(!forcedOnce.autoRetryOnDisconnect(), "E: autoReconnect only drives retry");
         check(forcedOnce.blockMultiplayerScreen(), "E: multiplayer remains blocked");
         check(forcedOnce.suppressConnectEscape(), "E: connect escape remains suppressed");
+        Screen oneShotDisconnect = open(
+                forcedOnce,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("Connection refused"),
+                new AtomicInteger());
+        check(oneShotDisconnect instanceof ReconnectScreen,
+                "E: forceConnect without retry still owns disconnect screen");
+        check(!((ReconnectScreen) oneShotDisconnect).isAutoRetryEnabled(),
+                "E: disconnect keeps the manual-only retry policy");
 
         GuardConfig retryOnly = config(
                 GuardConfig.HOST_PROPERTY, "mc.chuya.test",
@@ -316,6 +329,142 @@ public final class GuardBehaviorSelfTest {
         }
     }
 
+    private static void disconnectFailureReasonsAreClassified() {
+        GuardConfig config = config(GuardConfig.HOST_PROPERTY, "mc.chuya.test");
+
+        ReconnectScreen offline = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("java.net.ConnectException: Connection refused"),
+                new AtomicInteger());
+        check(offline.failure().kind() == ConnectionFailure.Kind.SERVER_OFFLINE,
+                "H: connection refused becomes server-offline");
+
+        ReconnectScreen maintenance = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("服务器正在维护，请稍后再试"),
+                new AtomicInteger());
+        check(maintenance.failure().kind() == ConnectionFailure.Kind.MAINTENANCE,
+                "H: Chinese maintenance reason is classified");
+
+        ReconnectScreen network = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("Unknown host mc.chuya.test"),
+                new AtomicInteger());
+        check(network.failure().kind() == ConnectionFailure.Kind.NETWORK,
+                "H: unknown host becomes network");
+
+        ReconnectScreen auth = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("Invalid session"),
+                new AtomicInteger());
+        check(auth.failure().kind() == ConnectionFailure.Kind.AUTH_FAILED,
+                "H: invalid session becomes auth failure");
+
+        ReconnectScreen version = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("Incompatible client!"),
+                new AtomicInteger());
+        check(version.failure().kind() == ConnectionFailure.Kind.VERSION_MISMATCH,
+                "H: incompatible client becomes version mismatch");
+
+        ReconnectScreen unknown = (ReconnectScreen) open(
+                config,
+                new ClientGuard.RuntimeState(),
+                disconnectedScreen("something completely unexpected"),
+                new AtomicInteger());
+        check(unknown.failure().kind() == ConnectionFailure.Kind.UNKNOWN,
+                "H: unknown reason keeps the unknown fallback");
+    }
+
+    private static void manualRetryButtonExistsWhenAutoRetryDisabled() {
+        GuardConfig config = config(
+                GuardConfig.HOST_PROPERTY, "mc.chuya.test",
+                GuardConfig.AUTO_RECONNECT_PROPERTY, "false",
+                GuardConfig.EXIT_ON_PAUSE_PROPERTY, "false",
+                GuardConfig.ALLOW_MULTIPLAYER_SCREEN_PROPERTY, "false");
+        ReconnectScreen screen = new ReconnectScreen(
+                config,
+                ConnectionFailure.classify("Read timed out"),
+                false,
+                false);
+        screen.width = 320;
+        screen.height = 240;
+
+        Button button = screen.buildManualReconnectButton();
+        check(button != null, "I: manual retry button is created");
+        check(button.active, "I: manual retry button is active when not connecting");
+        check(screen.isManualReconnectAvailable(), "I: manual retry is advertised");
+        check(!screen.isAutoRetryEnabled(), "I: automatic retry is off");
+        check(!screen.willAttemptConnection(), "I: disabled auto-retry does not schedule a connection");
+        check(button.getY() >= 0 && button.getY() + button.getHeight() <= screen.height,
+                "I: retry button fits vertically");
+        check(button.getX() >= 0 && button.getX() + button.getWidth() <= screen.width,
+                "I: retry button fits horizontally");
+
+        String label = button.getMessage().getString();
+        check(label.equals("chuyaguard.reconnect.button")
+                        || label.contains("立即重连")
+                        || label.contains("Reconnect"),
+                "I: retry button uses the reconnect label");
+
+        try {
+            button.onPress();
+        } catch (Throwable throwable) {
+            throw new AssertionError("manual retry button must be safe before a Minecraft instance is attached", throwable);
+        }
+        check(button.active, "I: pressing retry without a client leaves the button usable");
+    }
+
+    private static void initialScreenUsesConnectNowLabelAndFitsCompactLayout() {
+        GuardConfig config = config(GuardConfig.HOST_PROPERTY, "mc.chuya.test");
+        ReconnectScreen screen = new ReconnectScreen(
+                config,
+                ConnectionFailure.initial("joining"),
+                true,
+                true);
+        screen.width = 320;
+        screen.height = 240;
+
+        Button button = screen.buildManualReconnectButton();
+        check(screen.isInitialConnection(), "J: initial screen flag");
+        check(screen.willAttemptConnection(), "J: initial screen attempts a connection");
+        check(button.getY() + button.getHeight() <= screen.height, "J: initial button fits compact height");
+        screen.height = 180;
+        Button smallButton = screen.buildManualReconnectButton();
+        check(smallButton.getY() >= 0, "J: small GUI button has a non-negative Y");
+        check(smallButton.getY() + smallButton.getHeight() <= screen.height,
+                "J: small GUI button stays inside the screen");
+
+        String label = button.getMessage().getString();
+        check(label.equals("chuyaguard.reconnect.button_initial")
+                        || label.contains("立即连接")
+                        || label.contains("Connect now"),
+                "J: initial screen uses the connect-now label");
+
+        ReconnectScreen oneShot = new ReconnectScreen(
+                config,
+                ConnectionFailure.initial("joining"),
+                true,
+                false);
+        String oneShotTitle = oneShot.getTitle().getString();
+        check(!oneShotTitle.contains("title_disconnected") && !oneShotTitle.contains("连接已断开"),
+                "J: one-shot initial screen uses the connecting title");
+        check(oneShot.willAttemptConnection(), "J: one-shot initial screen still makes its first attempt");
+    }
+
+    private static void disconnectReasonExtractionSkipsNarrationTitle() {
+        DisconnectedScreen screen = disconnectedScreen("Connection refused");
+        Component reason = ClientGuard.readDisconnectReason(screen);
+        equal("Connection refused", reason.getString(), "K: reason is extracted without the narration title");
+        check(ClientGuard.failureOf(screen).kind() == ConnectionFailure.Kind.SERVER_OFFLINE,
+                "K: extracted reason classifies as server-offline");
+    }
+
     private static GuardConfig config(String... pairs) {
         Map<String, String> values = new HashMap<>();
         for (int index = 0; index < pairs.length; index += 2) {
@@ -343,6 +492,13 @@ public final class GuardBehaviorSelfTest {
                 null,
                 Component.literal("Disconnected"),
                 Component.literal("connection lost"));
+    }
+
+    private static DisconnectedScreen disconnectedScreen(String reason) {
+        return new DisconnectedScreen(
+                null,
+                Component.literal("Disconnected"),
+                Component.literal(reason));
     }
 
     private static void equal(Object expected, Object actual, String label) {

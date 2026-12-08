@@ -2,7 +2,7 @@
   "name": "chuya-launcher",
   "version": "1.0.0",
   "private": true,
-  "description": "初芽服务器专用 Minecraft 启动器",
+  "description": "初芽 Minecraft 启动器（外置登录）",
   "main": "./out/main/index.js",
   "author": "Chuya Server",
   "license": "UNLICENSED",

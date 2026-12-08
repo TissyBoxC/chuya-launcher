@@ -584,7 +584,7 @@ export const useAppStore = create<AppState>((set, get) => {
         if (!selected) return
         const settings = await window.chuya.settings.update({ gameRoot: selected })
         const versions = await window.chuya.game.scanVersions(selected)
-        const defaultVersionId = get().bootstrap?.launcher.defaultVersion ?? 'Clark'
+        const defaultVersionId = get().bootstrap?.launcher.defaultVersion
         const preferred =
           versions.find(
             (version) =>
@@ -624,8 +624,13 @@ export const useAppStore = create<AppState>((set, get) => {
     rescanVersions: async () => {
       try {
         const versions = await window.chuya.game.scanVersions()
-        const defaultVersionId = get().bootstrap?.launcher.defaultVersion ?? 'Clark'
+        const currentVersionId = get().settings?.versionId
+        const defaultVersionId = get().bootstrap?.launcher.defaultVersion
         const preferred =
+          versions.find(
+            (version) =>
+              version.runnable && version.folderName === currentVersionId
+          ) ??
           versions.find(
             (version) =>
               version.runnable && version.folderName === defaultVersionId
@@ -725,7 +730,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return
       }
       if (!settings.javaPath) {
-        set({ launchError: '尚未选择 Java 21。' })
+        set({ launchError: '尚未选择 Java 运行环境。' })
         return
       }
       if (bootstrap.source === 'fallback') {
@@ -756,6 +761,15 @@ export const useAppStore = create<AppState>((set, get) => {
           versionId: settings.versionId,
           memoryMb: settings.memoryMb
         })
+        try {
+          const [persistedSettings, javas] = await Promise.all([
+            window.chuya.settings.get(),
+            window.chuya.game.scanJava()
+          ])
+          set({ settings: persistedSettings, javas })
+        } catch {
+          // Launch already succeeded; post-launch refresh failures are non-fatal.
+        }
       } catch (error) {
         const message = errorMessage(error)
         const code = errorCode(error)

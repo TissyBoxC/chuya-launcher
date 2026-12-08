@@ -171,13 +171,18 @@ export function ProfilePage() {
           icon={Cpu}
           label="Java 环境"
           value={java ? `Java ${java.major}` : '未检测'}
-          detail={java?.version ?? '请在设置中选择 Java 21'}
+          detail={
+            java?.version ??
+            `请在设置中选择 Java ${
+              version?.javaMajor || bootstrap?.launcher.recommendedJavaMajor || 21
+            }`
+          }
         />
         <InfoStat
           icon={MapPin}
           label="目标服务器"
           value={bootstrap?.server.displayAddress ?? '未配置'}
-          detail={`${bootstrap?.server.loaderVersion ?? 'NeoForge'} · 强制直连`}
+          detail={`${bootstrap?.server.loaderVersion ?? 'NeoForge'} · 守护模组自动连接`}
         />
       </div>
 
